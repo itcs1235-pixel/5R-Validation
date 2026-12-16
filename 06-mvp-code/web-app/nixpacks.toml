@@ -1,0 +1,8 @@
+[phases.setup]
+aptPkgs = ["ffmpeg", "fonts-dejavu-core"]
+
+[phases.build]
+cmds = ["npx prisma generate", "npm run build"]
+
+[start]
+cmd = "npx prisma db push --skip-generate && npm run start -- -H 0.0.0.0 -p ${PORT:-8080}"

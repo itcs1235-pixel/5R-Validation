@@ -115,7 +115,7 @@ let attempt = 0;
 let reconnectTimer = null;
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState("./auth");
+  const { state, saveCreds } = await useMultiFileAuthState(process.env.AUTH_DIR ?? "./auth");
   const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({ version, auth: state, logger, browser: ["Jadwal 5R", "Chrome", "1.0"] });
 
