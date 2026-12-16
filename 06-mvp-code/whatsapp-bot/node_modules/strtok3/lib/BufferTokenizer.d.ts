@@ -1,0 +1,13 @@
+import { AbortableRandomAccessTokenizer } from './AbortableRandomAccessTokenizer.js';
+import type { INormalizedReadChunkOptions, IRandomAccessFileInfo, ITokenizerOptions } from './types.js';
+export declare class BufferTokenizer extends AbortableRandomAccessTokenizer {
+    private uint8Array;
+    fileInfo: IRandomAccessFileInfo;
+    /**
+     * Construct BufferTokenizer
+     * @param uint8Array - Uint8Array to tokenize
+     * @param options Tokenizer options
+     */
+    constructor(uint8Array: Uint8Array, options?: ITokenizerOptions);
+    protected readAt(target: Uint8Array, options: INormalizedReadChunkOptions): Promise<number>;
+}

@@ -5,4 +5,4 @@ aptPkgs = ["ffmpeg", "fonts-dejavu-core"]
 cmds = ["npx prisma generate", "npm run build"]
 
 [start]
-cmd = "npx prisma db push --skip-generate && npm run start -- -H 0.0.0.0 -p ${PORT:-8080}"
+cmd = "npx prisma db push --skip-generate && npx tsx prisma/bootstrap-admin.ts ; npm run start -- -H 0.0.0.0 -p ${PORT:-8080}"

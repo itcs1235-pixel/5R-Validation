@@ -8,6 +8,9 @@
 import "dotenv/config";
 import pino from "pino";
 import qrcode from "qrcode-terminal";
+import QRCode from "qrcode";
+import http from "node:http";
+import crypto from "node:crypto";
 import makeWASocket, {
   useMultiFileAuthState,
   fetchLatestBaileysVersion,
@@ -18,8 +21,11 @@ import { createOutbox, createSenderQueues, createDedupe, createRateLimiter, isSt
 
 const API_URL = process.env.API_URL ?? "http://localhost:3000";
 const BOT_API_KEY = process.env.BOT_API_KEY ?? "";
+const PORT = Number(process.env.PORT ?? 0);
 const RATE = Number(process.env.RATE_LIMIT_PER_MIN ?? 20);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+let lastQr = null;
+let connected = false;
 const logger = pino({ level: "warn" });
 
 if (!BOT_API_KEY) {
@@ -123,11 +129,13 @@ async function start() {
   sock.ev.on("creds.update", saveCreds);
   sock.ev.on("connection.update", ({ connection, lastDisconnect, qr }) => {
     if (qr) {
-      console.log("Scan QR ini dengan WhatsApp (Perangkat tertaut):");
-      qrcode.generate(qr, { small: true });
+      lastQr = qr;
+      console.log(PORT ? "QR baru siap: buka /qr?key=<BOT_API_KEY> di domain publik 5R-Bot." : "Scan QR ini dengan WhatsApp (Perangkat tertaut):");
+      if (!PORT) qrcode.generate(qr, { small: true });
     }
-    if (connection === "open") { attempt = 0; console.log("Bot terhubung."); }
+    if (connection === "open") { attempt = 0; lastQr = null; connected = true; console.log("Bot terhubung."); }
     if (connection === "close") {
+      connected = false;
       const code = lastDisconnect?.error?.output?.statusCode;
       if (code === DisconnectReason.loggedOut) {
         console.error("Sesi logout. Hapus folder ./auth lalu jalankan ulang untuk scan QR baru.");
@@ -151,3 +159,20 @@ async function start() {
 
 process.on("unhandledRejection", (e) => logger.error({ err: String(e) }, "unhandledRejection"));
 start();
+
+// Halaman QR (dan health check) agar QR tidak terpotong di log. Dilindungi BOT_API_KEY.
+if (PORT) {
+  const same = (a, b) => crypto.timingSafeEqual(crypto.createHash("sha256").update(String(a)).digest(), crypto.createHash("sha256").update(String(b)).digest());
+  http.createServer(async (req, res) => {
+    const u = new URL(req.url, "http://x");
+    if (u.pathname === "/health") { res.end("ok"); return; }
+    if (u.pathname !== "/qr") { res.statusCode = 404; res.end("not found"); return; }
+    if (!same(u.searchParams.get("key") ?? "", BOT_API_KEY)) { res.statusCode = 401; res.end("unauthorized"); return; }
+    res.setHeader("content-type", "text/html; charset=utf-8");
+    res.setHeader("cache-control", "no-store");
+    const body = connected ? "<h2>Bot terhubung ke WhatsApp.</h2>"
+      : lastQr ? `<h2>Scan dengan WhatsApp &gt; Perangkat tertaut</h2>${await QRCode.toString(lastQr, { type: "svg", margin: 2, width: 320 })}`
+      : "<h2>Menunggu QR...</h2>";
+    res.end(`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv=refresh content=5><body style="font-family:sans-serif;text-align:center;padding:24px">${body}`);
+  }).listen(PORT, "0.0.0.0", () => console.log(`Halaman QR di port ${PORT}`));
+}
