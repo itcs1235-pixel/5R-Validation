@@ -10,7 +10,7 @@ export default withAuth(
     if (p.startsWith("/admin") && role !== "ADMIN") return NextResponse.redirect(new URL("/login", req.url));
     if (p.startsWith("/tim5r") && role !== "TIM5R") return NextResponse.redirect(new URL("/login", req.url));
   },
-  { callbacks: { authorized: ({ token }) => !!token } }
+  { pages: { signIn: "/login" }, callbacks: { authorized: ({ token }) => !!token } }
 );
 
 export const config = { matcher: ["/admin/:path*", "/tim5r/:path*"] };
