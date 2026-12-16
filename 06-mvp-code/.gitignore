@@ -1,5 +1,5 @@
 node_modules/
 .next/
 uploads/
-auth/
+/whatsapp-bot/auth/
 .env
