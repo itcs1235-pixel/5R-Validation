@@ -39,8 +39,11 @@ model User {
   email        String   @unique
   passwordHash String
   role         Role     @default(SISWA)
-  kelas        String?
-  noWhatsapp   String?  @unique // format E.164 tanpa '+', mis. 6281234567890
+  kelas        String? // mis. "3 Teknik Elektronika A"
+  tingkat      Int? // 1 | 2 | 3
+  noAbsen      Int? // nomor urut di kelas (kolom "No" pada daftar 5R)
+  noWhatsapp   String? // format 628xxxxxxxxxx; TIDAK unik: data dummy memakai satu nomor yang sama
+
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -54,6 +57,8 @@ model User {
   keputusanDibuat KeputusanValidasi[] @relation("KeputusanValidator")
 
   @@index([role])
+  @@index([noWhatsapp])
+  @@index([tingkat, kelas, noAbsen])
   @@map("users")
 }
 
@@ -64,6 +69,7 @@ model TempatPiket {
   deskripsi  String?
   kapasitas  Int      @default(2)
   jenis         String? // indoor | outdoor
+  picDosen      String? // dosen/staf PIC area (teks, dari PDF pembagian area)
   batasArea     String? // batas area yang harus dibersihkan (tampil di jadwal mahasiswa)
   standarBersih String? // standar bersih area ini
   isActive   Boolean  @default(true) // soft-delete, histori tetap aman
