@@ -11,6 +11,8 @@ import qrcode from "qrcode-terminal";
 import QRCode from "qrcode";
 import http from "node:http";
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 import makeWASocket, {
   useMultiFileAuthState,
   fetchLatestBaileysVersion,
@@ -117,17 +119,23 @@ async function onMessage(sock, msg) {
   }
 }
 
+const AUTH_DIR = process.env.AUTH_DIR ?? "./auth";
+async function resetAuthDir() {
+  for (const f of await fs.readdir(AUTH_DIR)) await fs.rm(path.join(AUTH_DIR, f), { recursive: true, force: true });
+}
+
 let attempt = 0;
 let reconnectTimer = null;
 
 async function start() {
-  const { state, saveCreds } = await useMultiFileAuthState(process.env.AUTH_DIR ?? "./auth");
+  const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
   const { version } = await fetchLatestBaileysVersion();
   const sock = makeWASocket({ version, auth: state, logger, browser: ["Jadwal 5R", "Chrome", "1.0"] });
 
   currentSock = sock;
-  sock.ev.on("creds.update", saveCreds);
+  sock.ev.on("creds.update", () => { if (sock === currentSock) saveCreds(); });
   sock.ev.on("connection.update", ({ connection, lastDisconnect, qr }) => {
+    if (sock !== currentSock) return; // abaikan soket lama
     if (qr) {
       lastQr = qr;
       console.log(PORT ? "QR baru siap: buka /qr?key=<BOT_API_KEY> di domain publik 5R-Bot." : "Scan QR ini dengan WhatsApp (Perangkat tertaut):");
@@ -137,11 +145,18 @@ async function start() {
     if (connection === "close") {
       connected = false;
       const code = lastDisconnect?.error?.output?.statusCode;
+      if (reconnectTimer) return;
       if (code === DisconnectReason.loggedOut) {
-        console.error("Sesi logout. Hapus folder ./auth lalu jalankan ulang untuk scan QR baru.");
-        process.exit(1);
-      }
-      if (reconnectTimer) return; // cegah soket ganda (dan balasan ganda) bila event close muncul berulang
+        // Perangkat dikeluarkan dari WhatsApp: kosongkan ISI folder sesi (folder itu sendiri adalah mount volume,
+        // tidak boleh dihapus) lalu mulai ulang pairing di proses yang sama, tanpa crash/restart container.
+        console.log("Sesi logout dari perangkat. Menghapus sesi lama dan menyiapkan QR baru...");
+        attempt = 0; lastQr = null;
+        reconnectTimer = setTimeout(async () => {
+          try { await resetAuthDir(); } catch (e) { console.error("gagal mengosongkan sesi:", e.message); }
+          reconnectTimer = null; start();
+        }, 2000);
+        return;
+      } // cegah soket ganda (dan balasan ganda) bila event close muncul berulang
       const delay = Math.min(30_000, 1000 * 2 ** attempt++);
       console.log(`Koneksi terputus, menyambung ulang dalam ${delay / 1000} dtk...`);
       reconnectTimer = setTimeout(() => { reconnectTimer = null; start(); }, delay);
