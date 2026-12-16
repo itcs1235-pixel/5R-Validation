@@ -7,7 +7,7 @@ import { requireUser, ROLES, type Role } from "@/lib/rbac";
 import { normalizePhone } from "@/lib/phone";
 import { optString, reqString } from "@/lib/validate";
 
-const USER_SELECT = { id: true, nis: true, nama: true, email: true, role: true, kelas: true, noWhatsapp: true, isActive: true } as const;
+const USER_SELECT = { id: true, nis: true, nama: true, email: true, role: true, kelas: true, tingkat: true, noAbsen: true, noWhatsapp: true, isActive: true } as const;
 
 export const GET = route(async () => {
   await requireUser("ADMIN");

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
 
-type U = { id: string; nis: string | null; nama: string; email: string; role: "ADMIN" | "TIM5R" | "PIC" | "SISWA"; kelas: string | null; noWhatsapp: string | null; isActive: boolean };
+type U = { id: string; nis: string | null; nama: string; email: string; role: "ADMIN" | "TIM5R" | "PIC" | "SISWA"; kelas: string | null; tingkat: number | null; noAbsen: number | null; noWhatsapp: string | null; isActive: boolean };
 
 export default function AnggotaPage() {
   const [list, setList] = useState<U[]>([]);
@@ -42,12 +42,12 @@ export default function AnggotaPage() {
       </form>
       {msg && <p className="text-sm text-red-600">{msg}</p>}
       <table className="w-full bg-white rounded-xl shadow text-sm">
-        <thead><tr className="text-left border-b"><th className="p-3">Nama</th><th>NIS</th><th>Role</th><th>No. WhatsApp</th><th>Aktif</th></tr></thead>
+        <thead><tr className="text-left border-b"><th className="p-3">Nama</th><th>Kelas</th><th>No</th><th>Role</th><th>No. WhatsApp</th><th>Aktif</th></tr></thead>
         <tbody>
           {list.map((u) => (
             <tr key={u.id} className="border-b last:border-0">
               <td className="p-3">{u.nama}<div className="text-xs text-slate-500">{u.email}</div></td>
-              <td>{u.nis ?? "-"}</td>
+              <td>{u.kelas ?? "-"}</td><td>{u.noAbsen ?? "-"}</td>
               <td><select className={inp} value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}><option>SISWA</option><option>PIC</option><option>TIM5R</option><option>ADMIN</option></select></td>
               <td><input className={inp} defaultValue={u.noWhatsapp ?? ""} placeholder="belum ada" onBlur={(e) => e.target.value !== (u.noWhatsapp ?? "") && patch(u.id, { noWhatsapp: e.target.value })} /></td>
               <td><input type="checkbox" checked={u.isActive} onChange={(e) => patch(u.id, { isActive: e.target.checked })} /></td>
