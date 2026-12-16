@@ -1,0 +1,189 @@
+// Sistem Otomatisasi Jadwal 5R Sekolah — Prisma Schema (PostgreSQL)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ADMIN = Dosen Kemahasiswaan; TIM5R = Tim 5R/Pataka (validator, satu-satunya yang menyetujui/menolak);
+// SISWA = Mahasiswa; PIC = mahasiswa penanggung jawab area (boleh melapor, TIDAK memvalidasi)
+enum Role {
+  ADMIN
+  TIM5R
+  PIC
+  SISWA
+}
+
+// State diagram laporan (Gambar 7): BELUM -> MENUNGGU -> DISETUJUI | DITOLAK -> (foto baru) MENUNGGU; batas waktu -> TIDAK_DIKERJAKAN
+enum StatusValidasi {
+  BELUM
+  MENUNGGU
+  DISETUJUI
+  DITOLAK
+  TIDAK_DIKERJAKAN
+}
+
+enum StatusSiklus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  nis          String?  @unique
+  nama         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(SISWA)
+  kelas        String?
+  noWhatsapp   String?  @unique // format E.164 tanpa '+', mis. 6281234567890
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  picTempat      TempatPiket[]   @relation("PicTempat")
+  jadwalAnggota  JadwalAnggota[]
+  validasiDibuat Validasi[]      @relation("ValidatorPIC")
+  siklusDibuat   SiklusJadwal[]  @relation("DibuatOlehAdmin")
+  riwayat        RiwayatPenempatan[]
+  fotoDiunggah   FotoBukti[]
+  keputusanDibuat KeputusanValidasi[] @relation("KeputusanValidator")
+
+  @@index([role])
+  @@map("users")
+}
+
+model TempatPiket {
+  id         String   @id @default(cuid())
+  namaTempat String
+  slug       String   @unique // dipakai sebagai tag WhatsApp: /kantin, /lab-komputer
+  deskripsi  String?
+  kapasitas  Int      @default(2)
+  jenis         String? // indoor | outdoor
+  batasArea     String? // batas area yang harus dibersihkan (tampil di jadwal mahasiswa)
+  standarBersih String? // standar bersih area ini
+  isActive   Boolean  @default(true) // soft-delete, histori tetap aman
+  picId      String?
+  pic        User?    @relation("PicTempat", fields: [picId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  jadwalAnggota JadwalAnggota[]
+  riwayat       RiwayatPenempatan[]
+  fotoBukti     FotoBukti[]
+  keputusan     KeputusanValidasi[]
+
+  @@index([isActive])
+  @@index([picId])
+  @@map("tempat_piket")
+}
+
+model SiklusJadwal {
+  id             String       @id @default(cuid())
+  namaSiklus     String
+  tanggalMulai   DateTime
+  tanggalSelesai DateTime
+  status         StatusSiklus @default(DRAFT)
+  dibuatOlehId   String
+  dibuatOleh     User         @relation("DibuatOlehAdmin", fields: [dibuatOlehId], references: [id])
+  createdAt      DateTime     @default(now())
+
+  jadwalAnggota JadwalAnggota[]
+  riwayat       RiwayatPenempatan[]
+  fotoBukti     FotoBukti[]
+  keputusan     KeputusanValidasi[]
+
+  @@index([status])
+  @@map("siklus_jadwal")
+}
+
+model JadwalAnggota {
+  id            String       @id @default(cuid())
+  siklusId      String
+  siklus        SiklusJadwal @relation(fields: [siklusId], references: [id], onDelete: Cascade)
+  tempatPiketId String
+  tempatPiket   TempatPiket  @relation(fields: [tempatPiketId], references: [id])
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  createdAt     DateTime     @default(now())
+
+  validasi Validasi?
+
+  @@unique([siklusId, userId]) // 1 siswa = 1 tempat per siklus
+  @@index([siklusId, tempatPiketId])
+  @@map("jadwal_anggota")
+}
+
+model Validasi {
+  id              String         @id @default(cuid())
+  jadwalAnggotaId String         @unique
+  jadwalAnggota   JadwalAnggota  @relation(fields: [jadwalAnggotaId], references: [id], onDelete: Cascade)
+  status          StatusValidasi @default(BELUM)
+  catatan         String?
+  fotoBuktiUrl    String?
+  validatorId     String?
+  validator       User?          @relation("ValidatorPIC", fields: [validatorId], references: [id])
+  validatedAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([status])
+  @@map("validasi")
+}
+
+// Riwayat khusus Fairness Rule: query "tempat terakhir / jumlah kunjungan siswa X" cepat (groupBy)
+// FK lengkap agar tidak ada baris yatim; ikut terhapus bila siklus DRAFT di-reset.
+model RiwayatPenempatan {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  tempatPiketId String
+  tempatPiket   TempatPiket  @relation(fields: [tempatPiketId], references: [id])
+  siklusId      String
+  siklus        SiklusJadwal @relation(fields: [siklusId], references: [id], onDelete: Cascade)
+  createdAt     DateTime     @default(now())
+
+  @@unique([siklusId, userId]) // idempoten: 1 baris per siswa per siklus
+  @@index([userId, createdAt])
+  @@map("riwayat_penempatan")
+}
+
+// Foto bukti: APPEND-ONLY (NFR-06). Tiap unggah/unggah ulang menambah baris; tidak ada yang ditimpa atau dihapus.
+// waktuAmbil = waktu pada watermark (waktu server saat foto diterima; WhatsApp membuang EXIF sehingga waktu jepret asli tidak tersedia).
+model FotoBukti {
+  id             String       @id @default(cuid())
+  siklusId       String
+  siklus         SiklusJadwal @relation(fields: [siklusId], references: [id], onDelete: Cascade)
+  tempatPiketId  String
+  tempatPiket    TempatPiket  @relation(fields: [tempatPiketId], references: [id])
+  diunggahOlehId String
+  diunggahOleh   User         @relation(fields: [diunggahOlehId], references: [id])
+  berkas         String // URL /api/files/<uuid>.jpg
+  waktuAmbil     DateTime
+  catatan        String? // catatan pelapor (opsional)
+  createdAt      DateTime     @default(now())
+
+  @@index([siklusId, tempatPiketId, createdAt])
+  @@map("foto_bukti")
+}
+
+// Riwayat keputusan Tim 5R: APPEND-ONLY (entitas VALIDASI pada ERD laporan). Keputusan lama tidak hilang saat ada foto baru.
+model KeputusanValidasi {
+  id            String         @id @default(cuid())
+  siklusId      String
+  siklus        SiklusJadwal   @relation(fields: [siklusId], references: [id], onDelete: Cascade)
+  tempatPiketId String
+  tempatPiket   TempatPiket    @relation(fields: [tempatPiketId], references: [id])
+  validatorId   String
+  validator     User           @relation("KeputusanValidator", fields: [validatorId], references: [id])
+  hasil         StatusValidasi // DISETUJUI | DITOLAK
+  catatan       String?
+  createdAt     DateTime       @default(now())
+
+  @@index([siklusId, tempatPiketId, createdAt])
+  @@map("keputusan_validasi")
+}

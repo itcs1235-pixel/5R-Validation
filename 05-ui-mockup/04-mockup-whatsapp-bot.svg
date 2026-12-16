@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700" viewBox="0 0 900 700"><rect width="900" height="700" fill="#f1f5f9"/>
+<rect x="30" y="20" width="400" height="640" rx="28" fill="#e5ddd5" stroke="#111827" stroke-width="3"/>
+<rect x="30" y="20" width="400" height="60" rx="28" fill="#075e54" stroke="#075e54" stroke-width="1"/>
+<rect x="30" y="60" width="400" height="20" fill="#075e54"/><text x="54" y="57" font-family="Segoe UI, Arial" font-size="15" font-weight="700" fill="#fff" text-anchor="start">Bot Jadwal 5R (Siswa)</text>
+<rect x="349.0" y="100" width="65.0" height="36" rx="10" fill="#dcf8c6" stroke="#d1d5db" stroke-width="1"/>
+<text x="361.0" y="122" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">/help</text>
+<rect x="46" y="148" width="279.6" height="90" rx="10" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="58" y="170" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Bot Jadwal 5R - daftar perintah</text>
+<text x="58" y="188" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">/tempat - daftar tempat piket</text>
+<text x="58" y="206" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">/jadwal - jadwal piket saya</text>
+<text x="58" y="224" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">/status &lt;tempat&gt; - status validasi</text>
+<rect x="282.4" y="250" width="131.60000000000002" height="36" rx="10" fill="#dcf8c6" stroke="#d1d5db" stroke-width="1"/>
+<text x="294.4" y="272" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">/status kantin</text>
+<rect x="46" y="298" width="227.8" height="126" rx="10" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="58" y="320" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Status Piket - Kantin</text>
+<text x="58" y="338" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Minggu 3/11/2026</text>
+<text x="58" y="356" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Status : APPROVED</text>
+<text x="58" y="374" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">PIC    : Budi (7 Nov 15:42)</text>
+<text x="58" y="392" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Catatan: Bersih, rapi.</text>
+<text x="58" y="410" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Anggota: Andi, Sari, Dewi</text>
+<rect x="304.6" y="436" width="109.4" height="36" rx="10" fill="#dcf8c6" stroke="#d1d5db" stroke-width="1"/>
+<text x="316.6" y="458" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">/status lab</text>
+<rect x="46" y="484" width="287.0" height="54" rx="10" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="58" y="506" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Status Piket - Lab Komputer</text>
+<text x="58" y="524" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Status : PENDING (belum divalidasi)</text>
+<rect x="470" y="20" width="400" height="640" rx="28" fill="#e5ddd5" stroke="#111827" stroke-width="3"/>
+<rect x="470" y="20" width="400" height="60" rx="28" fill="#075e54" stroke="#075e54" stroke-width="1"/>
+<rect x="470" y="60" width="400" height="20" fill="#075e54"/><text x="494" y="57" font-family="Segoe UI, Arial" font-size="15" font-weight="700" fill="#fff" text-anchor="start">Bot Jadwal 5R (PIC Budi)</text>
+<rect x="581.8" y="100" width="272.20000000000005" height="36" rx="10" fill="#dcf8c6" stroke="#d1d5db" stroke-width="1"/>
+<text x="593.8" y="122" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">[FOTO] /kantin lantai sudah dipel</text>
+<rect x="486" y="148" width="242.60000000000002" height="132" rx="10" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="498" y="170" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Foto diterima untuk Kantin.</text>
+<text x="498" y="188" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Catatan: "lantai sudah dipel"</text>
+<text x="498" y="206" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Validasi hasil kebersihan?</text>
+<text x="498" y="224" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">(Jika tombol tidak tampil:</text>
+<text x="498" y="242" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">balas /accept atau /reject)</text>
+<line x1="494" y1="254" x2="720.6" y2="254" stroke="#e5e7eb"/><text x="550.65" y="274" font-family="Segoe UI, Arial" font-size="12.5" font-weight="700" fill="#0ea5e9" text-anchor="middle">Accepted</text>
+<text x="667.95" y="274" font-family="Segoe UI, Arial" font-size="12.5" font-weight="700" fill="#0ea5e9" text-anchor="middle">Rejected</text>
+<line x1="607.3" y1="260" x2="607.3" y2="282" stroke="#e5e7eb"/><rect x="700.2" y="292" width="153.8" height="36" rx="10" fill="#dcf8c6" stroke="#d1d5db" stroke-width="1"/>
+<text x="712.2" y="314" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">[tombol] Accepted</text>
+<rect x="486" y="340" width="316.6" height="36" rx="10" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="498" y="362" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Kantin -&gt; APPROVED. Terima kasih, Budi.</text>
+<rect x="766.8" y="388" width="87.2" height="36" rx="10" fill="#dcf8c6" stroke="#d1d5db" stroke-width="1"/>
+<text x="778.8" y="410" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">/pending</text>
+<rect x="486" y="436" width="272.20000000000005" height="72" rx="10" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="498" y="458" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">Menunggu validasi:</text>
+<text x="498" y="476" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">- Lab Komputer (kirim foto dengan</text>
+<text x="498" y="494" font-family="Segoe UI, Arial" font-size="12.5" font-weight="400" fill="#111827" text-anchor="start">  caption /lab-komputer)</text>
+</svg>

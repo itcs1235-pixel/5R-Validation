@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="700" viewBox="0 0 980 700">
+<rect width="980" height="700" fill="#ffffff"/>
+<defs>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L0,6 L9,3 z" fill="#333"/>
+  </marker>
+  <marker id="arrowOpen" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth">
+    <path d="M1,1 L10,4 L1,7" fill="none" stroke="#333" stroke-width="1.3"/>
+  </marker>
+  <marker id="diamond" markerWidth="14" markerHeight="10" refX="12" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,5 L6,0 L12,5 L6,10 z" fill="#fff" stroke="#333" stroke-width="1"/>
+  </marker>
+</defs>
+<text x="490.0" y="34" font-family="Segoe UI, Arial" font-size="20" font-weight="700" text-anchor="middle" fill="#1a1a2e">Use Case Diagram — Sistem Jadwal 5R + WhatsApp Bot</text>
+<rect x="230" y="60" width="600" height="600" rx="10" fill="#fbfbfd" stroke="#555" stroke-width="1.4" stroke-dasharray="3,3"/>
+<text x="530" y="82" font-family="Segoe UI, Arial" font-size="13" text-anchor="middle" fill="#333"  font-weight="700">Sistem Jadwal 5R (Web + Bot WhatsApp)</text>
+<g stroke="#2b4c7e" stroke-width="1.8" fill="none"><circle cx="75" cy="160" r="10" fill="#eef3fb"/><line x1="75" y1="170" x2="75" y2="198"/><line x1="59" y1="180" x2="91" y2="180"/><line x1="75" y1="198" x2="61" y2="218"/><line x1="75" y1="198" x2="89" y2="218"/></g><text x="75" y="234" font-family="Segoe UI, Arial" font-size="12.5" font-weight="600" text-anchor="middle" fill="#12213f">Admin / PJ 5R</text><g stroke="#2b4c7e" stroke-width="1.8" fill="none"><circle cx="75" cy="400" r="10" fill="#eef3fb"/><line x1="75" y1="410" x2="75" y2="438"/><line x1="59" y1="420" x2="91" y2="420"/><line x1="75" y1="438" x2="61" y2="458"/><line x1="75" y1="438" x2="89" y2="458"/></g><text x="75" y="474" font-family="Segoe UI, Arial" font-size="12.5" font-weight="600" text-anchor="middle" fill="#12213f">PIC Tempat</text><g stroke="#2b4c7e" stroke-width="1.8" fill="none"><circle cx="75" cy="590" r="10" fill="#eef3fb"/><line x1="75" y1="600" x2="75" y2="628"/><line x1="59" y1="610" x2="91" y2="610"/><line x1="75" y1="628" x2="61" y2="648"/><line x1="75" y1="628" x2="89" y2="648"/></g><text x="75" y="664" font-family="Segoe UI, Arial" font-size="12.5" font-weight="600" text-anchor="middle" fill="#12213f">Siswa / Umum</text><g stroke="#2b4c7e" stroke-width="1.8" fill="none"><circle cx="900" cy="160" r="10" fill="#eef3fb"/><line x1="900" y1="170" x2="900" y2="198"/><line x1="884" y1="180" x2="916" y2="180"/><line x1="900" y1="198" x2="886" y2="218"/><line x1="900" y1="198" x2="914" y2="218"/></g><text x="900" y="234" font-family="Segoe UI, Arial" font-size="12.5" font-weight="600" text-anchor="middle" fill="#12213f">Cron Scheduler</text><ellipse cx="410" cy="110" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="410" y="107" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Kelola Tempat</text>
+<text x="410" y="122" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Piket (CRUD)</text>
+<ellipse cx="650" cy="110" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="650" y="107" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Kelola Anggota</text>
+<text x="650" y="122" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">dan PIC</text>
+<ellipse cx="410" cy="185" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="410" y="182" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Atur Status</text>
+<text x="410" y="197" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Siklus Jadwal</text>
+<ellipse cx="650" cy="185" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="650" y="182" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Trigger Pengacakan</text>
+<text x="650" y="197" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">(Web / /acak)</text>
+<ellipse cx="410" cy="260" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="410" y="257" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Lihat Rekapitulasi</text>
+<text x="410" y="272" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">(Web / /rekap)</text>
+<ellipse cx="650" cy="260" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="650" y="257" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Generate Jadwal</text>
+<text x="650" y="272" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Otomatis (Cron)</text>
+<ellipse cx="410" cy="400" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="410" y="397" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Validasi Kebersihan</text>
+<text x="410" y="412" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">(Web / tombol WA)</text>
+<ellipse cx="650" cy="400" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="650" y="397" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Kirim Foto Bukti</text>
+<text x="650" y="412" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">+ tag /tempat</text>
+<ellipse cx="410" cy="530" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="410" y="527" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Lihat Jadwal dan</text>
+<text x="410" y="542" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">/status tempat</text>
+<ellipse cx="650" cy="530" rx="95" ry="34" fill="#fff7e6" stroke="#a9711f" stroke-width="1.6"/>
+<text x="650" y="527" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Login / Daftarkan</text>
+<text x="650" y="542" font-family="Segoe UI, Arial" font-size="11.5" text-anchor="middle" fill="#3a2a00">Nomor WhatsApp</text>
+<line x1="90" y1="175" x2="315" y2="110" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="175" x2="555" y2="110" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="175" x2="315" y2="185" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="175" x2="555" y2="185" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="175" x2="315" y2="260" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="175" x2="650" y2="530" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="415" x2="315" y2="400" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="415" x2="555" y2="400" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="415" x2="650" y2="530" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="605" x2="315" y2="530" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="90" y1="605" x2="650" y2="530" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="886" y1="175" x2="650" y2="260" stroke="#8a8a8a" stroke-width="1.2"/>
+<line x1="650" y1="222" x2="650" y2="294" stroke="#a9711f" stroke-width="1.5" marker-end="url(#arrowOpen)" stroke-dasharray="6,4"/>
+<text x="775" y="262" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#a9711f"  font-weight="400">&lt;&lt;include&gt;&gt;</text>
+<text x="775" y="276" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#a9711f"  font-weight="400">logika pengacakan</text>
+<text x="775" y="290" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#a9711f"  font-weight="400">sama</text>
+</svg>

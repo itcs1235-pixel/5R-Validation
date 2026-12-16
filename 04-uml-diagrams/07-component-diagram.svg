@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640">
+<rect width="1200" height="640" fill="#ffffff"/>
+<defs>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L0,6 L9,3 z" fill="#333"/>
+  </marker>
+  <marker id="arrowOpen" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth">
+    <path d="M1,1 L10,4 L1,7" fill="none" stroke="#333" stroke-width="1.3"/>
+  </marker>
+  <marker id="diamond" markerWidth="14" markerHeight="10" refX="12" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,5 L6,0 L12,5 L6,10 z" fill="#fff" stroke="#333" stroke-width="1"/>
+  </marker>
+</defs>
+<text x="600.0" y="34" font-family="Segoe UI, Arial" font-size="20" font-weight="700" text-anchor="middle" fill="#1a1a2e">Component Diagram — Sistem Jadwal 5R + WhatsApp Bot</text>
+<rect x="40" y="90" width="210" height="60" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="145.0" y="113.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">Web App Next.js</text>
+<text x="145.0" y="129.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(Admin / PIC / Siswa)</text>
+<rect x="48" y="98" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="45" y="101" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="45" y="107" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="40" y="230" width="210" height="60" rx="6" fill="#e6f6ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="145.0" y="253.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">Pengguna WhatsApp</text>
+<text x="145.0" y="269.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(Siswa / PIC / Admin)</text>
+<rect x="48" y="238" width="12" height="16" fill="#e6f6ea" stroke="#2e7d4f"/><rect x="45" y="241" width="8" height="4" fill="#e6f6ea" stroke="#2e7d4f"/><rect x="45" y="247" width="8" height="4" fill="#e6f6ea" stroke="#2e7d4f"/><rect x="340" y="230" width="230" height="70" rx="6" fill="#e6f6ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="455.0" y="258.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">WhatsApp Bot Service</text>
+<text x="455.0" y="274.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(Baileys, Node.js)</text>
+<rect x="348" y="238" width="12" height="16" fill="#e6f6ea" stroke="#2e7d4f"/><rect x="345" y="241" width="8" height="4" fill="#e6f6ea" stroke="#2e7d4f"/><rect x="345" y="247" width="8" height="4" fill="#e6f6ea" stroke="#2e7d4f"/><rect x="660" y="60" width="260" height="70" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="790.0" y="88.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">API Layer</text>
+<text x="790.0" y="104.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(Next.js API Routes)</text>
+<rect x="668" y="68" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="71" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="77" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="660" y="170" width="260" height="60" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="790.0" y="193.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">Auth Service</text>
+<text x="790.0" y="209.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(NextAuth JWT + Bot API Key)</text>
+<rect x="668" y="178" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="181" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="187" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="660" y="270" width="260" height="60" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="790.0" y="293.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">SchedulerService</text>
+<text x="790.0" y="309.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(algoritma pengacakan)</text>
+<rect x="668" y="278" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="281" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="287" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="660" y="370" width="260" height="60" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="790.0" y="393.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">Notification Service</text>
+<text x="790.0" y="409.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(push ke WhatsApp)</text>
+<rect x="668" y="378" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="381" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="665" y="387" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="980" y="60" width="190" height="60" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="1075.0" y="83.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">PostgreSQL</text>
+<text x="1075.0" y="99.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(Prisma ORM)</text>
+<rect x="988" y="68" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="985" y="71" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="985" y="77" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="980" y="170" width="190" height="60" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="1075.0" y="193.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">Object Storage</text>
+<text x="1075.0" y="209.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(foto bukti)</text>
+<rect x="988" y="178" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="985" y="181" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="985" y="187" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="980" y="270" width="190" height="60" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="1075.0" y="293.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">Cron Job</text>
+<text x="1075.0" y="309.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">(generate periodik)</text>
+<rect x="988" y="278" width="12" height="16" fill="#eef3fb" stroke="#2b4c7e"/><rect x="985" y="281" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><rect x="985" y="287" width="8" height="4" fill="#eef3fb" stroke="#2b4c7e"/><line x1="250" y1="110" x2="660" y2="95" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" />
+<text x="455.0" y="96.5" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#333"  font-weight="400">REST (JSON)</text>
+<line x1="250" y1="255" x2="340" y2="255" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" />
+<text x="295.0" y="249.0" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#333"  font-weight="400">pesan / gambar</text>
+<line x1="570" y1="255" x2="660" y2="110" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" />
+<text x="615.0" y="176.5" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#333"  font-weight="400">REST + API key</text>
+<line x1="920" y1="95" x2="980" y2="90" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" />
+<text x="950.0" y="86.5" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#333"  font-weight="400">query</text>
+<line x1="920" y1="300" x2="980" y2="300" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" />
+<line x1="570" y1="285" x2="660" y2="385" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" />
+<line x1="660" y1="400" x2="570" y2="285" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" stroke-dasharray="6,4"/>
+<text x="615.0" y="336.5" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#333"  font-weight="400">push notif</text>
+<line x1="340" y1="275" x2="250" y2="275" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" stroke-dasharray="6,4"/>
+<text x="295.0" y="269.0" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#333"  font-weight="400">balas + tombol</text>
+<line x1="920" y1="130" x2="980" y2="190" stroke="#444" stroke-width="1.4" marker-end="url(#arrowOpen)" />
+<text x="950.0" y="154.0" font-family="Segoe UI, Arial" font-size="10" text-anchor="middle" fill="#333"  font-weight="400">foto</text>
+<text x="600" y="520" font-family="Segoe UI, Arial" font-size="12" text-anchor="middle" fill="#333"  font-weight="400">Bot memetakan nomor WhatsApp ke User (RBAC tetap berlaku), memanggil API dengan API key khusus bot,</text>
+<text x="600" y="540" font-family="Segoe UI, Arial" font-size="12" text-anchor="middle" fill="#333"  font-weight="400">lalu membalas teks atau tombol interaktif. Notification Service mem-push hasil validasi dan pengingat piket ke WhatsApp.</text>
+</svg>

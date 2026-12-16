@@ -1,0 +1,82 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { bar, potong, wa, teksMenu, tombolMenu, teksRekap, type AreaRingkas, type Role } from "../src/lib/bot/tampilan";
+
+const ROLES: Role[] = ["ADMIN", "TIM5R", "PIC", "SISWA"];
+
+test("bar: proporsional, aman untuk total 0, tidak melebihi lebar", () => {
+  assert.equal(bar(6, 10), "▓▓▓▓▓▓░░░░");
+  assert.equal(bar(0, 0), "░░░░░░░░░░");
+  assert.equal(bar(10, 10), "▓▓▓▓▓▓▓▓▓▓");
+  assert.equal([...bar(1, 3)].length, 10);
+});
+
+test("potong: per karakter (emoji tidak terbelah), tidak memotong yang pendek", () => {
+  assert.equal(potong("Kantin"), "Kantin");
+  const p = potong("🔍 Laboratorium Komputer Lantai 2");
+  assert.equal([...p].length, 20);
+  assert.ok(p.endsWith("…"));
+  assert.ok(!p.includes("\ufffd"));
+});
+
+test("tombolMenu: tiap peran <=10 tombol, label <=20 karakter, id unik dan cocok pola router", () => {
+  for (const role of ROLES) {
+    const t = tombolMenu(role);
+    assert.ok(t.length >= 3 && t.length <= 10, `${role}: ${t.length} tombol`);
+    for (const b of t) {
+      assert.ok([...b.text].length <= 20, `${role}: label terlalu panjang: ${b.text}`);
+      assert.match(b.id, /^m:[a-z]+$/);
+    }
+    assert.equal(new Set(t.map((b) => b.id)).size, t.length, `${role}: id kembar`);
+  }
+});
+
+test("tombolMenu: isi sesuai peran (admin: laporan+acak+publish; Tim 5R: antrean; mahasiswa: jadwal+lapor)", () => {
+  const ids = (r: Role) => tombolMenu(r).map((b) => b.id);
+  assert.ok(["m:rekap", "m:acak", "m:publish"].every((x) => ids("ADMIN").includes(x)));
+  assert.ok(ids("TIM5R").includes("m:antrean") && !ids("TIM5R").includes("m:publish"));
+  for (const r of ["SISWA", "PIC"] as Role[]) {
+    assert.ok(["m:jadwal", "m:status", "m:lapor"].every((x) => ids(r).includes(x)));
+    assert.ok(!ids(r).includes("m:publish") && !ids(r).includes("m:antrean"));
+  }
+});
+
+test("teksMenu: sapaan + info ringkas opsional; nama berformat aman", () => {
+  const t = teksMenu("SISWA", "Andi *Bold*", "📍 Area kamu: *Kantin*");
+  assert.match(t, /Halo, \*Andi \u200b\*Bold\u200b\*\*!/);
+  assert.match(t, /Mahasiswa/); assert.match(t, /Area kamu: \*Kantin\*/);
+  assert.doesNotMatch(teksMenu("ADMIN", "Dosen", null), /null|undefined/);
+});
+
+const area = (o: Partial<AreaRingkas> & { namaTempat: string; status: AreaRingkas["status"] }): AreaRingkas => ({ anggota: [], foto: null, catatanValidator: null, ...o });
+
+test("teksRekap: ringkasan + persen + per area; butuh perhatian (ditolak/menunggu) di atas, disetujui di bawah", () => {
+  const r = teksRekap("Minggu 1", [
+    area({ namaTempat: "Aula", status: "DISETUJUI" }),
+    area({ namaTempat: "Kantin", status: "MENUNGGU", foto: { pelapor: "Andi", waktuAmbil: new Date("2026-11-26T06:47:00Z") } }),
+    area({ namaTempat: "Lab", status: "DITOLAK", catatanValidator: "Lantai masih kotor" }),
+    area({ namaTempat: "Taman", status: "BELUM", anggota: ["Budi", "Eko"] }),
+  ]);
+  assert.match(r, /Tingkat disetujui: 25% \(1 dari 4 area\)/);
+  assert.match(r, /Menunggu validasi: 1/); assert.match(r, /Belum dikerjakan: 1/); assert.match(r, /Ditolak \(piket ulang\): 1/);
+  assert.doesNotMatch(r, /Tidak dikerjakan: 0/, "status kosong tidak ditampilkan (kecuali Disetujui)");
+  assert.match(r, /Andi, 26 Nov 2026 13\.47 WIB/);
+  assert.match(r, /“Lantai masih kotor”/);
+  assert.match(r, /Taman\* — Budi, Eko/);
+  const i = (s: string) => r.indexOf(`*${s}*`);
+  assert.ok(i("Lab") < i("Kantin") && i("Kantin") < i("Taman") && i("Taman") < i("Aula"), r);
+});
+
+test("teksRekap: tanpa area -> 0% tanpa pembagian nol; Disetujui selalu tampil", () => {
+  const r = teksRekap("S", []);
+  assert.match(r, /Tingkat disetujui: 0% \(0 dari 0 area\)/);
+  assert.match(r, /Disetujui: 0/);
+  assert.doesNotMatch(r, /NaN|Infinity/);
+});
+
+test("teksRekap: teks pengguna (catatan, nama) tidak merusak format WhatsApp", () => {
+  const r = teksRekap("S", [area({ namaTempat: "A*B", status: "DITOLAK", catatanValidator: "_miring_ `kode`" })]);
+  assert.ok(r.includes(`*A${"\u200b"}*B*`), r);
+  assert.ok(r.includes("\u200b_miring\u200b_"), r);
+  assert.equal(wa("a*b"), "a\u200b*b");
+});

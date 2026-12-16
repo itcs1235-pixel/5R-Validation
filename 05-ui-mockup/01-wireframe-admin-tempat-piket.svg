@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="580" viewBox="0 0 1000 580"><rect width="1000" height="580" fill="#f1f5f9"/>
+<rect x="0" y="0" width="1000" height="46" rx="0" fill="#047857" stroke="#047857" stroke-width="1"/>
+<text x="24" y="29" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#fff" text-anchor="start">Jadwal</text>
+<text x="134" y="29" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#fff" text-anchor="start">Validasi PIC</text>
+<text x="244" y="29" font-family="Segoe UI, Arial" font-size="13" font-weight="700" fill="#fff" text-anchor="start">Admin</text>
+<text x="976" y="29" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#fff" text-anchor="end">Login</text>
+<text x="40" y="95" font-family="Segoe UI, Arial" font-size="24" font-weight="700" fill="#1f2937" text-anchor="start">Tempat Piket</text>
+<rect x="40" y="115" width="920" height="64" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<rect x="56" y="131" width="540" height="32" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="68" y="152" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#9ca3af" text-anchor="start">Nama tempat (mis. Kantin)</text>
+<rect x="610" y="131" width="90" height="32" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="622" y="152" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">2</text>
+<rect x="716" y="131" width="100" height="32" rx="6" fill="#047857" stroke="#047857" stroke-width="1"/>
+<text x="766" y="152" font-family="Segoe UI, Arial" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Tambah</text>
+<rect x="40" y="200" width="920" height="210" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="60" y="228" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#6b7280" text-anchor="start">Tempat</text>
+<text x="330" y="228" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#6b7280" text-anchor="start">Kode WA</text>
+<text x="470" y="228" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#6b7280" text-anchor="start">Kapasitas</text>
+<text x="600" y="228" font-family="Segoe UI, Arial" font-size="12" font-weight="700" fill="#6b7280" text-anchor="start">PIC</text>
+<line x1="40" y1="236" x2="960" y2="236" stroke="#e5e7eb"/><text x="60" y="262" font-family="Segoe UI, Arial" font-size="14" font-weight="700" fill="#1f2937" text-anchor="start">Kantin</text>
+<text x="330" y="262" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#374151" text-anchor="start">/kantin</text>
+<rect x="470" y="244" width="60" height="28" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="482" y="262" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">3</text>
+<text x="600" y="262" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Budi</text>
+<text x="900" y="262" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#dc2626" text-anchor="end">Hapus</text>
+<line x1="40" y1="284" x2="960" y2="284" stroke="#e5e7eb"/><text x="60" y="310" font-family="Segoe UI, Arial" font-size="14" font-weight="700" fill="#1f2937" text-anchor="start">Lab Komputer</text>
+<text x="330" y="310" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#374151" text-anchor="start">/lab-komputer</text>
+<rect x="470" y="292" width="60" height="28" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="482" y="310" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">3</text>
+<text x="600" y="310" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">Budi</text>
+<text x="900" y="310" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#dc2626" text-anchor="end">Hapus</text>
+<line x1="40" y1="332" x2="960" y2="332" stroke="#e5e7eb"/><text x="60" y="358" font-family="Segoe UI, Arial" font-size="14" font-weight="700" fill="#1f2937" text-anchor="start">Perpustakaan</text>
+<text x="330" y="358" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#374151" text-anchor="start">/perpustakaan</text>
+<rect x="470" y="340" width="60" height="28" rx="8" fill="#fff" stroke="#d1d5db" stroke-width="1"/>
+<text x="482" y="358" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">3</text>
+<text x="600" y="358" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#1f2937" text-anchor="start">-</text>
+<text x="900" y="358" font-family="Segoe UI, Arial" font-size="13" font-weight="400" fill="#dc2626" text-anchor="end">Hapus</text>
+<rect x="40" y="440" width="260" height="40" rx="6" fill="#111827" stroke="#111827" stroke-width="1"/>
+<text x="170" y="465" font-family="Segoe UI, Arial" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Buat Siklus dan Acak Jadwal</text>
+<rect x="316" y="440" width="170" height="40" rx="6" fill="#047857" stroke="#047857" stroke-width="1"/>
+<text x="401" y="465" font-family="Segoe UI, Arial" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Aktifkan Jadwal</text>
+<text x="500" y="465" font-family="Segoe UI, Arial" font-size="12" font-weight="400" fill="#4b5563" text-anchor="start">Jadwal DRAFT dibuat untuk 8 siswa (9 slot).</text>
+<text x="40" y="540" font-family="Segoe UI, Arial" font-size="12" font-weight="400" fill="#6b7280" text-anchor="start">Catatan: halaman hanya bisa diakses role ADMIN (middleware + cek role di setiap API).</text>
+</svg>

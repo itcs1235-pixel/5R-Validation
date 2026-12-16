@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="760" viewBox="0 0 1250 760">
+<rect width="1250" height="760" fill="#ffffff"/>
+<defs>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,0 L0,6 L9,3 z" fill="#333"/>
+  </marker>
+  <marker id="arrowOpen" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth">
+    <path d="M1,1 L10,4 L1,7" fill="none" stroke="#333" stroke-width="1.3"/>
+  </marker>
+  <marker id="diamond" markerWidth="14" markerHeight="10" refX="12" refY="5" orient="auto" markerUnits="strokeWidth">
+    <path d="M0,5 L6,0 L12,5 L6,10 z" fill="#fff" stroke="#333" stroke-width="1"/>
+  </marker>
+</defs>
+<text x="625.0" y="34" font-family="Segoe UI, Arial" font-size="20" font-weight="700" text-anchor="middle" fill="#1a1a2e">Sequence Diagram — Validasi PIC via WhatsApp (gambar + tag + tombol)</text>
+<rect x="15.0" y="70" width="170" height="34" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="100.0" y="87.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">PIC (WhatsApp)</text>
+<line x1="100" y1="104" x2="100" y2="700" stroke="#888" stroke-width="1.3" stroke-dasharray="4,4"/>
+<rect x="245.0" y="70" width="170" height="34" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="330.0" y="87.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">WhatsApp Bot Service</text>
+<line x1="330" y1="104" x2="330" y2="700" stroke="#888" stroke-width="1.3" stroke-dasharray="4,4"/>
+<rect x="515.0" y="70" width="170" height="34" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="600.0" y="87.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">API /validasi</text>
+<line x1="600" y1="104" x2="600" y2="700" stroke="#888" stroke-width="1.3" stroke-dasharray="4,4"/>
+<rect x="765.0" y="70" width="170" height="34" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="850.0" y="87.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">Storage Foto</text>
+<line x1="850" y1="104" x2="850" y2="700" stroke="#888" stroke-width="1.3" stroke-dasharray="4,4"/>
+<rect x="1005.0" y="70" width="170" height="34" rx="6" fill="#eef3fb" stroke="#2b4c7e" stroke-width="1.6"/>
+<text x="1090.0" y="87.0" font-family="Segoe UI, Arial" font-size="12" font-weight="700" text-anchor="middle" fill="#12213f">DB</text>
+<line x1="1090" y1="104" x2="1090" y2="700" stroke="#888" stroke-width="1.3" stroke-dasharray="4,4"/>
+<rect x="325.0" y="120" width="10" height="540" fill="#fdf1d6" stroke="#a9711f" stroke-width="1.2"/>
+<rect x="595.0" y="300" width="10" height="320" fill="#fdf1d6" stroke="#a9711f" stroke-width="1.2"/>
+<line x1="100" y1="125" x2="330" y2="125" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" />
+<text x="215.0" y="119" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">1. Kirim foto + caption '/kantin'</text>
+<line x1="330" y1="160" x2="600" y2="160" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" />
+<text x="465.0" y="154" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">2. GET tempat by slug + cek PIC (noWa terdaftar)</text>
+<line x1="600" y1="190" x2="330" y2="190" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="465.0" y="184" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">3. tempat + jadwal PENDING</text>
+<line x1="330" y1="225" x2="850" y2="225" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" />
+<text x="590.0" y="219" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">4. upload foto bukti</text>
+<line x1="850" y1="255" x2="330" y2="255" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="590.0" y="249" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">5. fotoUrl</text>
+<line x1="330" y1="290" x2="100" y2="290" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="215.0" y="284" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">6. Balas: tombol [Accepted] [Rejected]</text>
+<line x1="100" y1="335" x2="330" y2="335" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" />
+<text x="215.0" y="329" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">7. Tekan tombol 'Accepted'</text>
+<line x1="330" y1="375" x2="600" y2="375" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" />
+<text x="465.0" y="369" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">8. PATCH /validasi/:id {APPROVED, fotoUrl}</text>
+<line x1="600" y1="420" x2="1090" y2="420" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" />
+<text x="845.0" y="414" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">9. UPDATE validasi (status, validator, waktu)</text>
+<line x1="1090" y1="465" x2="600" y2="465" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="845.0" y="459" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">10. OK</text>
+<line x1="600" y1="510" x2="330" y2="510" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="465.0" y="504" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">11. 200 OK</text>
+<line x1="330" y1="555" x2="100" y2="555" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="215.0" y="549" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">12. 'Validasi kantin: APPROVED'</text>
+<line x1="330" y1="600" x2="100" y2="600" stroke="#333" stroke-width="1.4" marker-end="url(#arrow)" stroke-dasharray="5,4"/>
+<text x="215.0" y="594" font-family="Segoe UI, Arial" font-size="10.8" text-anchor="middle" fill="#12213f">13. push notifikasi ke siswa terjadwal (ketik /status kantin)</text>
+</svg>
