@@ -1,15 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bar, potong, wa, teksMenu, tombolMenu, teksRekap, type AreaRingkas, type Role } from "../src/lib/bot/tampilan";
+import { potong, wa, teksMenu, tombolMenu, teksRekap, type AreaRingkas, type Role } from "../src/lib/bot/tampilan";
 
 const ROLES: Role[] = ["ADMIN", "TIM5R", "PIC", "SISWA"];
-
-test("bar: proporsional, aman untuk total 0, tidak melebihi lebar", () => {
-  assert.equal(bar(6, 10), "▓▓▓▓▓▓░░░░");
-  assert.equal(bar(0, 0), "░░░░░░░░░░");
-  assert.equal(bar(10, 10), "▓▓▓▓▓▓▓▓▓▓");
-  assert.equal([...bar(1, 3)].length, 10);
-});
 
 test("potong: per karakter (emoji tidak terbelah), tidak memotong yang pendek", () => {
   assert.equal(potong("Kantin"), "Kantin");
@@ -62,7 +55,7 @@ test("teksRekap: ringkasan + persen + per area; butuh perhatian (ditolak/menungg
   assert.doesNotMatch(r, /Tidak dikerjakan: 0/, "status kosong tidak ditampilkan (kecuali Disetujui)");
   assert.match(r, /Andi, 26 Nov 2026 13\.47 WIB/);
   assert.match(r, /“Lantai masih kotor”/);
-  assert.match(r, /Taman\* — Budi, Eko/);
+  assert.match(r, /Taman\*\n.*2 orang/);
   const i = (s: string) => r.indexOf(`*${s}*`);
   assert.ok(i("Lab") < i("Kantin") && i("Kantin") < i("Taman") && i("Taman") < i("Aula"), r);
 });
@@ -79,4 +72,14 @@ test("teksRekap: teks pengguna (catatan, nama) tidak merusak format WhatsApp", (
   assert.ok(r.includes(`*A${"\u200b"}*B*`), r);
   assert.ok(r.includes("\u200b_miring\u200b_"), r);
   assert.equal(wa("a*b"), "a\u200b*b");
+});
+
+test("teksTempat: 8 per halaman, muat tanpa Read more, tombol navigasi", async () => {
+  const { teksTempat } = await import("../src/lib/bot/tampilan");
+  const semua = Array.from({ length: 47 }, (_, i) => ({ namaTempat: `Area ${i + 1}`, slug: `area-${i + 1}`, kapasitas: 8, pic: null }));
+  const h1 = teksTempat(semua);
+  assert.match(h1.reply, /Halaman 1 dari 6/);
+  assert.ok(h1.reply.length < 700);
+  assert.deepEqual(h1.buttons.map((b) => b.id), ["m:tempat:2", "m:menu"]);
+  assert.match(teksTempat(semua, 99).reply, /Halaman 6 dari 6/);
 });

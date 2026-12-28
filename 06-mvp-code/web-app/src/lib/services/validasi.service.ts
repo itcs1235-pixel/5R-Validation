@@ -26,10 +26,12 @@ export async function validateTempat(a: {
   const catatan = a.catatan?.trim().slice(0, 500) || null;
   if (a.status === "DITOLAK" && !catatan) throw new HttpError(400, "Catatan perbaikan wajib diisi saat menolak laporan.");
 
+  // Di luar transaksi: fungsi ini memakai koneksi lain, bisa menghabiskan pool bila dipanggil dari dalam
+  const siklus = await getActiveSiklus();
+
   const out = await prisma.$transaction(async (tx) => {
     const tempat = await tx.tempatPiket.findFirst({ where: { id: a.tempatId, isActive: true } });
     if (!tempat) throw new HttpError(404, "Tempat tidak ditemukan.");
-    const siklus = await getActiveSiklus();
     if (!siklus) throw new HttpError(409, "Belum ada siklus jadwal yang aktif.");
     const rows = await tx.validasi.findMany({
       where: { jadwalAnggota: { siklusId: siklus.id, tempatPiketId: tempat.id } },

@@ -92,13 +92,34 @@ export const maskPhone = (s) => (String(s).length > 6 ? `${String(s).slice(0, 4)
 /** Muatan pesan Baileys untuk notifikasi: foto dengan caption bila ada gambar (base64), selain itu teks. */
 export const payloadPesan = (n) => (n.image ? { image: Buffer.from(n.image, "base64"), caption: n.text } : { text: n.text });
 
+/** Cadangan angka untuk klien yang tidak merender tombol. Hanya navigasi (m:, v:); keputusan ok:/no: tidak diberi nomor agar "1" tidak mengenai area yang salah. Sekali pakai. */
+export function createNumberMenu(ttlMs = 5 * 60_000, now = Date.now) {
+  const menus = new Map();
+  return {
+    render(jid, text, buttons = []) {
+      menus.delete(jid);
+      for (const [k, v] of menus) if (v.exp < now()) menus.delete(k);
+      const list = buttons.filter((b) => /^[mv]:/.test(b.id));
+      if (!list.length) return text;
+      menus.set(jid, { ids: list.map((b) => b.id), exp: now() + ttlMs });
+      return text; // daftar angka hanya ditampilkan bila kartu tombol gagal terkirim
+    },
+    take(jid, input) {
+      const m = menus.get(jid);
+      menus.delete(jid);
+      return m && m.exp >= now() && /^\d{1,2}$/.test(input.trim()) ? (m.ids[Number(input) - 1] ?? null) : null;
+    },
+  };
+}
+export const numberMenu = createNumberMenu();
+
 /** ID tombol dari balasan pengguna: kartu native-flow (baru) atau format legacy (pesan lama yang baru ditekan sekarang). */
 export function buttonIdOf(m) {
   const flow = m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson;
   if (flow) {
     try { const id = JSON.parse(flow).id; if (typeof id === "string") return id; } catch { /* paramsJson rusak -> abaikan */ }
   }
-  return m.buttonsResponseMessage?.selectedButtonId ?? m.templateButtonReplyMessage?.selectedId ?? null;
+  return m.listResponseMessage?.singleSelectReply?.selectedRowId ?? m.buttonsResponseMessage?.selectedButtonId ?? m.templateButtonReplyMessage?.selectedId ?? null;
 }
 
 /** Kartu interaktif native-flow. quick_reply tampil di Android, iOS, dan Web (tombol legacy tidak). Foto menjadi header kartu: foto + tombol = SATU pesan. */
@@ -109,6 +130,8 @@ async function kirimTombol(sock, jid, { text, image, buttons }) {
     for (const b of buttons) kartu.addReply(b.text, b.id);
     await kartu.send(jid);
   } catch {
+    const angka = buttons.filter((b) => /^[mv]:/.test(b.id)).map((b, i) => `${i + 1}. ${b.text}`);
+    if (angka.length) text = `${text}\n\nBalas angka:\n${angka.join("\n")}`;
     // Fallback: pesan tetap sampai; teks balasan sudah memuat perintah /setuju dan /tolak
     await sock.sendMessage(jid, image ? { image, caption: text } : { text });
   }
@@ -122,6 +145,6 @@ export async function kirim(sock, jid, { text, image, buttons }) {
 
 /** Kirim balasan server (teks, foto, atau kartu tombol), lalu antrekan notifikasi. */
 export async function sendReply(sock, jid, out, outbox) {
-  await kirim(sock, jid, { text: out.reply, image: out.image, buttons: out.buttons });
+  await kirim(sock, jid, { text: numberMenu.render(jid, out.reply, out.buttons), image: out.image, buttons: out.buttons });
   if (out.notify?.length) outbox.push(out.notify);
 }

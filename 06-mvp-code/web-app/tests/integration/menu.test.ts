@@ -65,7 +65,7 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
     const t = await cmd(T1, "p");
     assert.match(t.reply, /Tidak ada laporan menunggu validasi/); assert.ok(ids(t).includes("m:antrean"));
     const ad = await cmd(ADMIN, "menu apa saja?");
-    assert.match(ad.reply, /0 dari 2 area disetujui/); assert.ok(["m:rekap", "m:acak", "m:publish"].every((x) => ids(ad).includes(x)));
+    assert.match(ad.reply, /Disetujui: 0 dari 2 area/); assert.ok(["m:rekap", "m:acak", "m:publish"].every((x) => ids(ad).includes(x)));
     assert.deepEqual(ids(await cmd(ANDI, "/menu")), ids(a)); assert.deepEqual(ids(await cmd(ANDI, "/start")), ids(a));
     const asing = await cmd("6289999999999", "halo");
     assert.match(asing.reply, /belum terdaftar/); assert.equal(asing.buttons, undefined);
@@ -77,10 +77,10 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
     await seed();
     const cek = async (from: string, id: string, re: RegExp) => { const r = await tap(from, id); assert.match(r.reply, re, id); assert.deepEqual(ids(r), ["m:menu"], id); return r; };
     await cek(ANDI, "m:jadwal", /Jadwal piket kamu/);
-    await cek(ANDI, "m:status", /Status Piket - Kantin/);
-    await cek(ANDI, "m:tempat", /Tempat piket/);
+    await cek(ANDI, "m:status", /Status Kantin/);
+    await cek(ANDI, "m:tempat", /Daftar Area Piket/);
     await cek(ANDI, "m:lapor", /\/kantin/);
-    await cek(ANDI, "m:bantuan", /Bot Piket 5R/);
+    await cek(ANDI, "m:bantuan", /Bantuan Piket 5R/);
     await cek(EKO, "m:status", /tidak punya jadwal/);
     await cek(EKO, "m:lapor", /\/kode-area/);
     assert.match((await tap(ANDI, "m:menu")).reply, /Halo, \*Andi\*/);
@@ -181,25 +181,25 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
   test("admin: Laporan Keseluruhan (ringkasan + per area, perhatian di atas); Tim 5R juga bisa; mahasiswa tidak", async () => {
     await seed();
     const awal = await tap(ADMIN, "m:rekap");
-    assert.match(awal.reply, /Laporan Keseluruhan/); assert.match(awal.reply, /Tingkat disetujui: 0% \(0 dari 2 area\)/);
-    assert.match(awal.reply, /Kantin\* — Andi, Sari/); assert.deepEqual(ids(awal), ["m:menu"]);
+    assert.match(awal.reply, /Laporan Area/); assert.match(awal.reply, /Tingkat disetujui: 0% \(0 dari 2 area\)/);
+    assert.match(awal.reply, /Kantin\*/); assert.deepEqual(ids(awal), ["m:menu"]);
     await foto(ANDI, "/kantin");
     const r = (await tap(T1, "m:rekap")).reply;
     assert.match(r, /Menunggu validasi: 1/); assert.match(r, /Belum dikerjakan: 1/);
     assert.ok(r.indexOf("*Kantin*") < r.indexOf("*Lab*"), "yang menunggu ditampilkan sebelum yang belum");
-    assert.match(r, /Kantin\* — Andi, /);
+    assert.match(r, /Kantin\*/);
   });
 
   test("aksi berisiko lewat tombol memakai konfirmasi: publish, acak, siaran; Batal membersihkan; Ya = /ya", async () => {
     await seed();
     const pub = await tap(ADMIN, "m:publish");
-    assert.match(pub.reply, /Aktifkan jadwal DRAFT/); assert.deepEqual(ids(pub), ["m:ya", "m:batal"]);
+    assert.match(pub.reply, /Kirim jadwal ke semua siswa/); assert.deepEqual(ids(pub), ["m:ya", "m:batal"]);
     assert.match((await tap(ADMIN, "m:batal")).reply, /Dibatalkan/);
     assert.match((await cmd(ADMIN, "/ya")).reply, /Tidak ada aksi/);
 
     await tap(ADMIN, "m:publish");
     const ya = await tap(ADMIN, "m:ya");
-    assert.match(ya.reply, /Tidak ada jadwal DRAFT/, "m:ya menjalankan publish (tidak ada DRAFT di seed)");
+    assert.match(ya.reply, /Belum ada jadwal baru/, "m:ya menjalankan publish (tidak ada DRAFT di seed)");
 
     assert.deepEqual(ids(await tap(ADMIN, "m:acak")), ["m:ya", "m:batal"]);
     await tap(ADMIN, "m:batal");
@@ -214,7 +214,7 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
 
   test("/help dan perintah salah tetap menyertakan tombol Menu", async () => {
     await seed();
-    const h = await cmd(ANDI, "/help"); assert.match(h.reply, /daftar perintah/); assert.match(h.reply, /\/menu/); assert.deepEqual(ids(h), ["m:menu"]);
+    const h = await cmd(ANDI, "/help"); assert.match(h.reply, /Bantuan Piket 5R/); assert.match(h.reply, /\/menu/); assert.deepEqual(ids(h), ["m:menu"]);
     const x = await cmd(ANDI, "/ngawur"); assert.match(x.reply, /tidak dikenal/); assert.deepEqual(ids(x), ["m:menu"]);
   });
 });

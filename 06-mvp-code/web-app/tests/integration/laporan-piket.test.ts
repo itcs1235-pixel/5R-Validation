@@ -126,7 +126,7 @@ describe("laporan piket: mahasiswa -> Tim 5R (ffmpeg + PostgreSQL nyata)", { ski
     const v = await p.validasi.findMany({ where: { jadwalAnggota: { tempatPiket: { slug: "kantin" } } } });
     assert.ok(v.every((x) => x.status === "DISETUJUI" && x.validatorId === s.t1.id && x.validatedAt));
     assert.equal(await p.keputusanValidasi.count({ where: { hasil: "DISETUJUI" } }), 1);
-    assert.match((await cmd(ANDI, "/status kantin")).reply, /Disetujui ✅/);
+    assert.match((await cmd(ANDI, "/status kantin")).reply, /✅ \*Disetujui\*/);
     assert.match((await cmd(T1, "/setuju kantin")).reply, /sudah divalidasi/); // tidak bisa diulang
     assert.match((await foto(ANDI, "/kantin")).reply, /sudah disetujui/);
   });
@@ -239,7 +239,7 @@ describe("laporan piket: mahasiswa -> Tim 5R (ffmpeg + PostgreSQL nyata)", { ski
     assert.match((await cmd(ADMIN, "/batas kantin Area kantin sampai pagar belakang")).reply, /Batas area Kantin diperbarui/);
     assert.match((await cmd(ADMIN, "/standar kantin Lantai kering dan bebas sampah")).reply, /Standar bersih Kantin diperbarui/);
     const j = (await cmd(ANDI, "/jadwal")).reply;
-    assert.match(j, /Batas area: Area kantin sampai pagar belakang/); assert.match(j, /Standar bersih: Lantai kering dan bebas sampah/);
+    assert.match(j, /\*Batas area\*\nArea kantin sampai pagar belakang/); assert.match(j, /Standar bersih: Lantai kering dan bebas sampah/);
     assert.match(j, /Belum dikerjakan/); assert.match(j, /caption: \/kantin/);
     for (const dari of [T1, PIC, ANDI]) assert.match((await cmd(dari, "/batas kantin x")).reply, /khusus ADMIN/);
   });

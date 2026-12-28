@@ -20,5 +20,7 @@ export const POST = route(async (req) => {
     throw new HttpError(401, "unauthorized");
   }
   const b = (await readJson(req, 8 * 1024 * 1024)) as unknown as BotIn; // foto base64 sampai ±7 MB
+  const teks = [b?.from, b?.text, b?.image, b?.mime, b?.caption, b?.button];
+  if (typeof b?.from !== "string" || teks.some((v) => v !== undefined && typeof v !== "string")) throw new HttpError(400, "payload tidak valid");
   return NextResponse.json(await handleBot(b));
 });
