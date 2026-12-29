@@ -24,7 +24,7 @@ async function main() {
     const email = `${m.kode.toLowerCase()}${String(m.noAbsen).padStart(2, "0")}@mahasiswa.5r.local`;
     await prisma.user.upsert({
       where: { email },
-      update: { nama: m.nama, kelas: m.kelas, tingkat: m.tingkat, noAbsen: m.noAbsen, noWhatsapp: DUMMY_WA },
+      update: { nama: m.nama, kelas: m.kelas, tingkat: m.tingkat, noAbsen: m.noAbsen }, // nomor WA yang sudah diubah admin tidak ditimpa
       create: { nama: m.nama, email, passwordHash, role: "SISWA", kelas: m.kelas, tingkat: m.tingkat, noAbsen: m.noAbsen, noWhatsapp: DUMMY_WA },
     });
     n++;
