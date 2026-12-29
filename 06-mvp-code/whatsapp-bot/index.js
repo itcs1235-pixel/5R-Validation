@@ -72,7 +72,7 @@ async function onMessage(sock, msg) {
   const jid = key.remoteJid;
   const from = phoneOf(key);
   if (!from) {
-    await sock.sendMessage(jid, { text: "Nomor kamu belum bisa dikenali oleh bot. Hubungi Admin 5R." });
+    await sock.sendMessage(jid, { text: "Nomor kamu belum bisa dikenali oleh bot. Hubungi Admin." });
     return;
   }
   if (limiter.limited(from)) return; // abaikan diam-diam bila spam
@@ -118,7 +118,7 @@ let reconnectTimer = null;
 async function start() {
   const { state, saveCreds } = await useMultiFileAuthState("./auth");
   const { version } = await fetchLatestBaileysVersion();
-  const sock = makeWASocket({ version, auth: state, logger, browser: ["Jadwal 5R", "Chrome", "1.0"] });
+  const sock = makeWASocket({ version, auth: state, logger, browser: ["Piket Harian", "Chrome", "1.0"] });
 
   currentSock = sock;
   sock.ev.on("creds.update", saveCreds);

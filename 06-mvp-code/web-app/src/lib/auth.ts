@@ -1,5 +1,6 @@
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { loginLimiter } from "@/lib/rate-limit";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
 import { log, maskEmail } from "./log";
@@ -14,6 +15,7 @@ export const authOptions: NextAuthOptions = {
       async authorize(creds) {
         const email = creds?.email?.toLowerCase().trim();
         if (!email || !creds?.password) return null;
+        if (loginLimiter.hit(email) !== "ok") { log.warn("login dibatasi", { email: maskEmail(email) }); return null; }
         const user = await prisma.user.findUnique({ where: { email } });
         const ok = user ? await bcrypt.compare(creds.password, user.passwordHash) : false;
         if (!user || !user.isActive || !ok) {

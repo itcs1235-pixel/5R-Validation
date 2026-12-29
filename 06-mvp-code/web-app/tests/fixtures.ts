@@ -12,7 +12,11 @@ function ff(input: string[], out: string[]): Buffer {
 }
 export const makeJpeg = (w: number, h: number, q = 3) => ff(["-f", "lavfi", "-i", `testsrc2=s=${w}x${h}:r=1`], ["-q:v", String(q), "-f", "mjpeg"]);
 /** Foto "berisik" besar (mendekati foto asli): 4032x3024 sekitar 2 MB. */
-export const makeNoisyJpeg = (w = 4032, h = 3024) => ff(["-f", "lavfi", "-i", `testsrc2=s=${w}x${h}:r=1`, "-vf", "noise=alls=25:allf=t+u"], ["-q:v", "5", "-f", "mjpeg"]);
+/** `variasi` 0 = pola uji standar; 1..n = pola gelombang berbeda (foto yang sama persis kini ditolak, jadi tes yang mengirim banyak foto memakai variasi). */
+export const makeNoisyJpeg = (w = 4032, h = 3024, variasi = 0) => {
+  const k = variasi, geq = `geq=lum='128+110*sin(X/W*${(3 + k * 2.9).toFixed(2)}+Y/H*${(2 + k * 4.1).toFixed(2)}*sin(X/W*${(1 + k * 1.3).toFixed(2)})+${k * 1.7})':cb=128:cr=128`;
+  return ff(["-f", "lavfi", "-i", variasi ? `color=c=gray:s=${w}x${h}:r=1,format=yuv420p,${geq}` : `testsrc2=s=${w}x${h}:r=1`, "-vf", "noise=alls=25:allf=t+u"], ["-q:v", "5", "-f", "mjpeg"]);
+};
 export const makePng = (w: number, h: number) => ff(["-f", "lavfi", "-i", `testsrc2=s=${w}x${h}:r=1`], ["-f", "image2pipe", "-c:v", "png"]);
 export const makeWebp = (w: number, h: number): Buffer | null => { try { return ff(["-f", "lavfi", "-i", `testsrc2=s=${w}x${h}:r=1`], ["-c:v", "libwebp", "-f", "webp"]); } catch { return null; } };
 /** PNG polos beresolusi sangat besar (ukuran berkas kecil, tetapi didekode jadi ratusan MB): "bom piksel". */

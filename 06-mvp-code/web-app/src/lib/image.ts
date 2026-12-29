@@ -7,6 +7,7 @@
  * Masukan dianggap tidak tepercaya: format dipaksa dari magic bytes (bukan tebakan ffmpeg), resolusi diperiksa
  * SEBELUM didekode (cegah "bom piksel"), ada batas waktu, batas keluaran, dan batas proses serentak.
  */
+import { dHashDariPiksel } from "./foto-hash";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import { HttpError } from "./errors";
@@ -97,6 +98,14 @@ function run(cmd: "ffmpeg" | "ffprobe", args: string[], input: Buffer, maxOut: n
       reject(BAD());
     });
     p.stdin.end(input);
+  });
+}
+
+/** Sidik visual foto hasil olahan. Bagian bawah (tempat watermark) dibuang agar jam di watermark tidak memengaruhi. */
+export async function sidikFoto(jpeg: Buffer): Promise<string> {
+  return limited(async () => {
+    const raw = await run("ffmpeg", ["-hide_banner", "-loglevel", "error", "-f", FORMAT.jpg, "-i", "pipe:0", "-frames:v", "1", "-vf", "crop=iw:ih*0.8:0:0,scale=9:8:flags=area,format=gray", "-f", "rawvideo", "pipe:1"], jpeg, 1024);
+    return dHashDariPiksel(raw);
   });
 }
 

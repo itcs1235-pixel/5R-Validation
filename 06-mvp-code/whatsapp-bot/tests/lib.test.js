@@ -101,7 +101,7 @@ test("sendReply: teks + tombol -> SATU kartu native-flow quick_reply (bukan tomb
   assert.equal(sock.relayed.length, 1);
   const im = sock.relayed[0].message.interactiveMessage;
   assert.equal(im.body.text, "pilih");
-  assert.equal(im.footer.text, "Piket 5R");
+  assert.equal(im.footer.text, "Piket Harian");
   assert.deepEqual(tombolDari(sock.relayed[0]), [["quick_reply", "ok:1", "Disetujui"], ["quick_reply", "no:1", "Ditolak"]]);
 });
 

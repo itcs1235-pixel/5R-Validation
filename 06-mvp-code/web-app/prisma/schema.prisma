@@ -52,6 +52,8 @@ model User {
   riwayat        RiwayatPenempatan[]
   fotoDiunggah   FotoBukti[]
   keputusanDibuat KeputusanValidasi[] @relation("KeputusanValidator")
+  tanda          TandaAnggota[]      @relation("TandaUser")
+  tandaDibuat    TandaAnggota[]      @relation("TandaPembuat")
 
   @@index([role])
   @@map("users")
@@ -164,6 +166,7 @@ model FotoBukti {
   diunggahOleh   User         @relation(fields: [diunggahOlehId], references: [id])
   berkas         String // URL /api/files/<uuid>.jpg
   waktuAmbil     DateTime
+  hash           String? // sidik visual (dHash) untuk mendeteksi foto yang dipakai ulang
   catatan        String? // catatan pelapor (opsional)
   createdAt      DateTime     @default(now())
 
@@ -186,4 +189,29 @@ model KeputusanValidasi {
 
   @@index([siklusId, tempatPiketId, createdAt])
   @@map("keputusan_validasi")
+}
+
+/// Tanda/label dari Tim 5R pada anggota (mis. "sering telat", "perlu dipantau"). Bisa dicari di halaman Kelola Jadwal.
+model TandaAnggota {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation("TandaUser", fields: [userId], references: [id], onDelete: Cascade)
+  label       String
+  catatan     String?
+  dibuatOlehId String
+  dibuatOleh  User     @relation("TandaPembuat", fields: [dibuatOlehId], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, label])
+  @@index([label])
+  @@map("tanda_anggota")
+}
+
+/// Tanggal libur (selain akhir pekan) saat bot WhatsApp dinonaktifkan. Dikelola Admin lewat /libur.
+model HariLibur {
+  tanggal    String   @id // YYYY-MM-DD (WIB)
+  keterangan String?
+  createdAt  DateTime @default(now())
+
+  @@map("hari_libur")
 }

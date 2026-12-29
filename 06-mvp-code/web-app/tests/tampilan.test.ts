@@ -26,11 +26,11 @@ test("tombolMenu: tiap peran <=10 tombol, label <=20 karakter, id unik dan cocok
 
 test("tombolMenu: isi sesuai peran (admin: laporan+acak+publish; Tim 5R: antrean; mahasiswa: jadwal+lapor)", () => {
   const ids = (r: Role) => tombolMenu(r).map((b) => b.id);
-  assert.ok(["m:rekap", "m:acak", "m:publish"].every((x) => ids("ADMIN").includes(x)));
-  assert.ok(ids("TIM5R").includes("m:antrean") && !ids("TIM5R").includes("m:publish"));
+  assert.ok(["m:rekap", "m:kjadwal", "m:tempat", "m:lainnya", "m:bantuan"].every((x) => ids("ADMIN").includes(x)));
+  assert.ok(ids("TIM5R").includes("m:antrean") && !ids("TIM5R").includes("m:kjadwal"));
   for (const r of ["SISWA", "PIC"] as Role[]) {
     assert.ok(["m:jadwal", "m:status", "m:lapor"].every((x) => ids(r).includes(x)));
-    assert.ok(!ids(r).includes("m:publish") && !ids(r).includes("m:antrean"));
+    assert.ok(!ids(r).includes("m:kjadwal") && !ids(r).includes("m:antrean"));
   }
 });
 
@@ -74,12 +74,14 @@ test("teksRekap: teks pengguna (catatan, nama) tidak merusak format WhatsApp", (
   assert.equal(wa("a*b"), "a\u200b*b");
 });
 
-test("teksTempat: 8 per halaman, muat tanpa Read more, tombol navigasi", async () => {
+test("teksTempat: satu tombol per area (5 per halaman), navigasi, tombol Tambah Area hanya Admin di halaman 1", async () => {
   const { teksTempat } = await import("../src/lib/bot/tampilan");
-  const semua = Array.from({ length: 47 }, (_, i) => ({ namaTempat: `Area ${i + 1}`, slug: `area-${i + 1}`, kapasitas: 8, pic: null }));
+  const semua = Array.from({ length: 47 }, (_, i) => ({ id: `id-area-${String(i + 1).padStart(3, "0")}`, namaTempat: `Area ${i + 1}`, slug: `area-${i + 1}`, kapasitas: 8, pic: null }));
   const h1 = teksTempat(semua);
-  assert.match(h1.reply, /Halaman 1 dari 6/);
+  assert.match(h1.reply, /Halaman 1 dari 10/);
   assert.ok(h1.reply.length < 700);
-  assert.deepEqual(h1.buttons.map((b) => b.id), ["m:tempat:2", "m:menu"]);
-  assert.match(teksTempat(semua, 99).reply, /Halaman 6 dari 6/);
+  assert.deepEqual(h1.buttons.map((b) => b.id), [...semua.slice(0, 5).map((a) => `a:${a.id}`), "m:tempat:2", "m:menu"]);
+  assert.ok(teksTempat(semua, 1, true).buttons.some((b) => b.id === "p:tambah"));
+  assert.ok(!teksTempat(semua, 2, true).buttons.some((b) => b.id === "p:tambah"));
+  assert.match(teksTempat(semua, 99).reply, /Halaman 10 dari 10/);
 });

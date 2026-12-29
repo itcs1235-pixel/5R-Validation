@@ -8,7 +8,7 @@ export default withAuth(
     const role = req.nextauth.token?.role as string | undefined;
     const p = req.nextUrl.pathname;
     if (p.startsWith("/admin") && role !== "ADMIN") return NextResponse.redirect(new URL("/login", req.url));
-    if (p.startsWith("/tim5r") && role !== "TIM5R") return NextResponse.redirect(new URL("/login", req.url));
+    if (p.startsWith("/tim5r") && role !== "TIM5R" && role !== "ADMIN") return NextResponse.redirect(new URL("/login", req.url));
   },
   { callbacks: { authorized: ({ token }) => !!token } }
 );

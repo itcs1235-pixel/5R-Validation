@@ -51,7 +51,8 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
     return { kantin, lab };
   }
 
-  const foto = (from: string, caption: string) => handleBot({ from, image: makeNoisyJpeg(1200, 900).toString("base64"), mime: "image/jpeg", caption });
+  let nFoto = 0; // tiap foto berbeda: foto yang sama persis ditolak
+  const foto = (from: string, caption: string) => handleBot({ from, image: makeNoisyJpeg(1200, 900, nFoto++).toString("base64"), mime: "image/jpeg", caption });
   const cmd = (from: string, text: string) => handleBot({ from, text });
   const tap = (from: string, button: string) => handleBot({ from, button });
   const ids = (r: { buttons?: { id: string }[] }) => (r.buttons ?? []).map((b) => b.id);
@@ -65,7 +66,7 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
     const t = await cmd(T1, "p");
     assert.match(t.reply, /Tidak ada laporan menunggu validasi/); assert.ok(ids(t).includes("m:antrean"));
     const ad = await cmd(ADMIN, "menu apa saja?");
-    assert.match(ad.reply, /Disetujui: 0 dari 2 area/); assert.ok(["m:rekap", "m:acak", "m:publish"].every((x) => ids(ad).includes(x)));
+    assert.match(ad.reply, /Disetujui: 0 dari 2 area/); assert.ok(["m:rekap", "m:kjadwal", "m:tempat", "m:lainnya"].every((x) => ids(ad).includes(x)));
     assert.deepEqual(ids(await cmd(ANDI, "/menu")), ids(a)); assert.deepEqual(ids(await cmd(ANDI, "/start")), ids(a));
     const asing = await cmd("6289999999999", "halo");
     assert.match(asing.reply, /belum terdaftar/); assert.equal(asing.buttons, undefined);
@@ -78,11 +79,11 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
     const cek = async (from: string, id: string, re: RegExp) => { const r = await tap(from, id); assert.match(r.reply, re, id); assert.deepEqual(ids(r), ["m:menu"], id); return r; };
     await cek(ANDI, "m:jadwal", /Jadwal piket kamu/);
     await cek(ANDI, "m:status", /Status Kantin/);
-    await cek(ANDI, "m:tempat", /Daftar Area Piket/);
-    await cek(ANDI, "m:lapor", /\/kantin/);
-    await cek(ANDI, "m:bantuan", /Bantuan Piket 5R/);
+    assert.match((await tap(ANDI, "m:tempat")).reply, /Daftar Area Piket/); // berisi tombol area + Menu
+    await cek(ANDI, "m:lapor", /tanpa caption/);
+    await cek(ANDI, "m:bantuan", /Bantuan Piket Harian/);
     await cek(EKO, "m:status", /tidak punya jadwal/);
-    await cek(EKO, "m:lapor", /\/kode-area/);
+    await cek(EKO, "m:lapor", /tanpa caption/);
     assert.match((await tap(ANDI, "m:menu")).reply, /Halo, \*Andi\*/);
   });
 
@@ -192,6 +193,8 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
 
   test("aksi berisiko lewat tombol memakai konfirmasi: publish, acak, siaran; Batal membersihkan; Ya = /ya", async () => {
     await seed();
+    assert.deepEqual(ids(await cmd(ADMIN, "/publish")), ["m:ya", "m:batal"], "/publish diketik juga meminta konfirmasi");
+    await tap(ADMIN, "m:batal");
     const pub = await tap(ADMIN, "m:publish");
     assert.match(pub.reply, /Kirim jadwal ke semua siswa/); assert.deepEqual(ids(pub), ["m:ya", "m:batal"]);
     assert.match((await tap(ADMIN, "m:batal")).reply, /Dibatalkan/);
@@ -214,7 +217,71 @@ describe("menu tombol (PostgreSQL + ffmpeg nyata)", { skip: skip || skipNoFfmpeg
 
   test("/help dan perintah salah tetap menyertakan tombol Menu", async () => {
     await seed();
-    const h = await cmd(ANDI, "/help"); assert.match(h.reply, /Bantuan Piket 5R/); assert.match(h.reply, /\/menu/); assert.deepEqual(ids(h), ["m:menu"]);
+    const h = await cmd(ANDI, "/help"); assert.match(h.reply, /Bantuan Piket Harian/); assert.match(h.reply, /\/menu/); assert.deepEqual(ids(h), ["m:menu"]);
     const x = await cmd(ANDI, "/ngawur"); assert.match(x.reply, /tidak dikenal/); assert.deepEqual(ids(x), ["m:menu"]);
+  });
+});
+
+describe("hari libur: bot nonaktif kecuali Admin (PostgreSQL)", { skip }, () => {
+  let p: PrismaClient; let handleBot: typeof import("../../src/lib/bot/handlers").handleBot;
+  before(async () => { p = await setup(); ({ handleBot } = await import("../../src/lib/bot/handlers")); });
+  beforeEach(() => reset(p));
+  after(() => p.$disconnect());
+
+  test("tanggal libur: siswa/Tim 5R diberi pemberitahuan, Admin tetap bisa; /libur hanya Admin; hapus mengaktifkan lagi", async () => {
+    await mkUser(p, { nama: "Admin", role: "ADMIN", wa: "6281000000099" });
+    await mkUser(p, { nama: "Andi", wa: "6281000000011" });
+    const { tanggalWIB } = await import("../../src/lib/libur");
+    const hariIni = tanggalWIB();
+    const kirim = (from: string, text: string) => handleBot({ from, text });
+    const ADM = "6281000000099", ANDI = "6281000000011";
+    assert.match((await kirim(ANDI, "/libur " + hariIni)).reply, /khusus ADMIN/);
+    assert.match((await kirim(ADM, `/libur ${hariIni} Natal`)).reply, /ditetapkan libur/);
+    const blok = await kirim(ANDI, "/menu");
+    assert.match(blok.reply, /Hari libur/); assert.match(blok.reply, /Natal/); assert.equal(blok.buttons, undefined);
+    assert.doesNotMatch((await kirim(ADM, "/menu")).reply, /Hari libur/);
+    assert.match((await kirim(ADM, "/libur")).reply, new RegExp(hariIni));
+    await kirim(ADM, `/libur hapus ${hariIni}`);
+    if (![0, 6].includes(new Date(hariIni + "T00:00:00Z").getUTCDay())) assert.doesNotMatch((await kirim(ANDI, "/menu")).reply, /Hari libur/);
+    assert.match((await kirim(ADM, "/libur 2026-02-30")).reply, /Tanggal tidak valid/);
+  });
+});
+
+describe("serba tombol: detail area, ketikan lewat tombol, hapus libur (PostgreSQL)", { skip }, () => {
+  let p: PrismaClient; let handleBot: typeof import("../../src/lib/bot/handlers").handleBot;
+  before(async () => { p = await setup(); ({ handleBot } = await import("../../src/lib/bot/handlers")); });
+  beforeEach(() => reset(p));
+  after(() => p.$disconnect());
+  const ADM = "6281000000099", TIM = "6281000000001", ANDI = "6281000000011";
+  const tap = (from: string, button: string) => handleBot({ from, button });
+  const ketik = (from: string, text: string) => handleBot({ from, text });
+  const ids = (r: { buttons?: { id: string }[] }) => (r.buttons ?? []).map((b) => b.id);
+
+  test("area jadi tombol; admin dapat aksi, Tim 5R lihat foto, siswa hanya lihat; ketikan berikutnya = perintah setara, hanya satu kali", async () => {
+    await mkUser(p, { nama: "Admin", role: "ADMIN", wa: ADM }); await mkUser(p, { nama: "Tim", role: "TIM5R", wa: TIM }); await mkUser(p, { nama: "Andi", wa: ANDI });
+    const t = await p.tempatPiket.create({ data: { namaTempat: "Aula Utama", slug: "aula-utama", kapasitas: 4 } });
+    const daftar = await tap(ADM, "m:tempat");
+    assert.ok(ids(daftar).includes(`a:${t.id}`) && ids(daftar).includes("p:tambah"));
+    assert.ok(!ids(await tap(ANDI, "m:tempat")).includes("p:tambah"));
+    assert.deepEqual(ids(await tap(ADM, `a:${t.id}`)).slice(0, 4), [`p:pesan:${t.id}`, `p:batas:${t.id}`, `p:standar:${t.id}`, `p:setpic:${t.id}`]);
+    assert.ok(ids(await tap(TIM, `a:${t.id}`)).includes(`v:${t.id}`));
+    assert.deepEqual(ids(await tap(ANDI, `a:${t.id}`)), ["m:tempat", "m:menu"]);
+    assert.match((await tap(ANDI, `p:batas:${t.id}`)).reply, /khusus ADMIN/);
+    assert.match((await tap(ADM, `p:batas:${t.id}`)).reply, /Batas area/);
+    assert.match((await ketik(ADM, "Sampai pagar")).reply, /Batas area Aula Utama diperbarui/);
+    assert.equal((await p.tempatPiket.findUniqueOrThrow({ where: { id: t.id } })).batasArea, "Sampai pagar");
+    assert.match((await ketik(ADM, "teks biasa lagi")).reply, /Halo/); // sesi habis: kembali menu, tidak menimpa apa pun
+    await tap(ADM, "p:tambah"); assert.match((await ketik(ADM, "Taman Depan 8")).reply, /ditambahkan/);
+    await tap(ADM, "p:tambah"); await tap(ADM, "m:batal"); assert.match((await ketik(ADM, "Taman X 3")).reply, /Halo/);
+  });
+
+  test("libur lewat tombol: tambah dengan ketikan, tanggal jadi tombol hapus", async () => {
+    await mkUser(p, { nama: "Admin", role: "ADMIN", wa: ADM });
+    const depan = new Date(Date.now() + 5 * 864e5).toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
+    await tap(ADM, "p:libur"); await ketik(ADM, `${depan} Cuti`);
+    const l = await tap(ADM, "m:libur");
+    assert.ok(ids(l).includes(`l:${depan}`));
+    assert.doesNotMatch((await tap(ADM, `l:${depan}`)).reply, /Cuti/);
+    assert.match((await tap(ADM, "m:lainnya")).reply, /Lainnya/);
   });
 });

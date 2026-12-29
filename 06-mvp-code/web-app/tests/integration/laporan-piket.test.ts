@@ -55,7 +55,8 @@ describe("laporan piket: mahasiswa -> Tim 5R (ffmpeg + PostgreSQL nyata)", { ski
     return { admin, t1, t2, pic, kantin, lab };
   }
 
-  const foto = (from: string, caption: string, buf = makeNoisyJpeg(1200, 900)) => handleBot({ from, image: buf.toString("base64"), mime: "image/jpeg", caption });
+  let nFoto = 0; // foto bawaan selalu berbeda; kirim buf yang sama sengaja untuk menguji penolakan foto ulang
+  const foto = (from: string, caption: string, buf = makeNoisyJpeg(1200, 900, nFoto++)) => handleBot({ from, image: buf.toString("base64"), mime: "image/jpeg", caption });
   const cmd = (from: string, text: string) => handleBot({ from, text });
   const nomor = (r: { notify?: { to: string }[] }) => (r.notify ?? []).map((n) => n.to).sort();
   const status = async (slug: string) => (await p.validasi.findMany({ where: { jadwalAnggota: { tempatPiket: { slug } } } })).map((v) => v.status);
@@ -140,7 +141,7 @@ describe("laporan piket: mahasiswa -> Tim 5R (ffmpeg + PostgreSQL nyata)", { ski
     const tolak = await cmd(T1, "/tolak kantin Lantai masih licin dan ada sampah");
     assert.match(tolak.reply, /ditolak ❌.*2 mahasiswa diberi tahu/s);
     assert.deepEqual(nomor(tolak), [ANDI, SARI].sort()); // pelapor (Andi) tidak dobel
-    for (const n of tolak.notify!) { assert.match(n.text, /DITOLAK/); assert.match(n.text, /Lantai masih licin dan ada sampah/); assert.match(n.text, /\/kantin/); }
+    for (const n of tolak.notify!) { assert.match(n.text, /DITOLAK/); assert.match(n.text, /Lantai masih licin dan ada sampah/); assert.match(n.text, /kirim foto baru/); }
     assert.deepEqual(await status("kantin"), ["DITOLAK", "DITOLAK"]);
     const st = (await cmd(ANDI, "/status kantin")).reply;
     assert.match(st, /Ditolak/); assert.match(st, /Lantai masih licin/); assert.match(st, /Piket ulang/);
@@ -207,10 +208,25 @@ describe("laporan piket: mahasiswa -> Tim 5R (ffmpeg + PostgreSQL nyata)", { ski
     assert.equal((await p.fotoBukti.findFirst({ include: { diunggahOleh: true } }))!.diunggahOleh.nama, "Pic Kantin");
   });
 
-  test("input tidak valid (tanpa caption, area tak ada, bukan gambar, bom piksel, terlalu besar): tanpa foto/file, status tetap BELUM", async () => {
+  test("foto TANPA caption otomatis masuk ke area terjadwal milik pengirim; tanpa jadwal -> pesan ramah", async () => {
+    await seed();
+    assert.match((await foto(ANDI, "", makeNoisyJpeg(600, 400))).reply, /Foto diterima/);
+    assert.equal((await p.validasi.findMany({ where: { status: "MENUNGGU" } })).length >= 1, true);
+  });
+
+  test("foto yang sama dikirim ulang (hari/area/orang lain) ditolak dan file tidak tersisa; foto lain tetap lolos", async () => {
+    await seed();
+    const asli = makeNoisyJpeg(600, 400, 0);
+    assert.match((await foto(ANDI, "/kantin", asli)).reply, /Foto diterima/);
+    await p.validasi.updateMany({ data: { status: "DITOLAK" } }); // Tim 5R menolak, anggota mencoba kirim foto yang sama lagi
+    assert.match((await foto(ANDI, "/kantin", asli)).reply, /sama dengan foto yang pernah dikirim/);
+    assert.equal(await p.fotoBukti.count(), 1);
+    assert.match((await foto(ANDI, "/kantin", makeNoisyJpeg(600, 400, 3))).reply, /Foto diterima/);
+  });
+
+  test("input tidak valid (area salah, area tak ada, bukan gambar, bom piksel, terlalu besar): tanpa foto/file, status tetap BELUM", async () => {
     await seed();
     const ok = makeNoisyJpeg(600, 400);
-    assert.match((await foto(ANDI, "", ok)).reply, /caption/);
     assert.match((await foto(ANDI, "/tidakada", ok)).reply, /tidak ditemukan/);
     assert.match((await foto(ANDI, "/kantin", Buffer.from("<html><script>alert(1)</script></html>"))).reply, /bukan gambar/);
     assert.match((await foto(ANDI, "/kantin", makePixelBomb())).reply, /megapiksel/);
@@ -240,7 +256,7 @@ describe("laporan piket: mahasiswa -> Tim 5R (ffmpeg + PostgreSQL nyata)", { ski
     assert.match((await cmd(ADMIN, "/standar kantin Lantai kering dan bebas sampah")).reply, /Standar bersih Kantin diperbarui/);
     const j = (await cmd(ANDI, "/jadwal")).reply;
     assert.match(j, /\*Batas area\*\nArea kantin sampai pagar belakang/); assert.match(j, /Standar bersih: Lantai kering dan bebas sampah/);
-    assert.match(j, /Belum dikerjakan/); assert.match(j, /caption: \/kantin/);
+    assert.match(j, /Belum dikerjakan/); assert.match(j, /kirim foto area yang sudah bersih/);
     for (const dari of [T1, PIC, ANDI]) assert.match((await cmd(dari, "/batas kantin x")).reply, /khusus ADMIN/);
   });
 

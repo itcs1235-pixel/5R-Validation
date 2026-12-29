@@ -13,6 +13,9 @@ export const wa = (s: string) => s.replace(/([*_~`])/g, "\u200b$1");
 
 export const IKON: Record<StatusValidasi, string> = { BELUM: "○", MENUNGGU: "⏳", DISETUJUI: "✅", DITOLAK: "❌", TIDAK_DIKERJAKAN: "⛔" };
 
+/** Nama siklus tersimpan "Minggu <tgl>" (awal pekan, bukan hari Minggu): tampilkan tak ambigu. */
+export const labelSiklus = (n: string) => n.replace(/^Minggu /, "Pekan mulai ");
+
 export const TOMBOL_MENU: Tombol = { id: "m:menu", text: "🏠 Menu" };
 export const TOMBOL_YA_BATAL: Tombol[] = [{ id: "m:ya", text: "✅ Ya, lanjutkan" }, { id: "m:batal", text: "Batal" }];
 
@@ -25,7 +28,7 @@ export function potong(s: string, n = 20): string {
 // ---------- Menu ----------
 const PERAN: Record<Role, string> = { ADMIN: "Admin (Dosen)", TIM5R: "Tim 5R", PIC: "PIC Area", SISWA: "Mahasiswa" };
 const TIPS: Record<Role, string> = {
-  SISWA: "📸 Lapor piket: kirim foto dengan caption kode area.",
+  SISWA: "📸 Lapor piket: cukup kirim foto area yang sudah bersih.",
   PIC: "📸 Lapor piket: kirim foto dengan caption kode area.",
   TIM5R: "👆 Laporan baru masuk langsung dengan tombol Disetujui / Ditolak.",
   ADMIN: "Kirim pengumuman, ketik:\n/siaran isi pesan",
@@ -39,7 +42,7 @@ export function tombolMenu(role: Role): Tombol[] {
   const umum: Tombol[] = [{ id: "m:tempat", text: "📍 Daftar Area" }, { id: "m:bantuan", text: "❓ Bantuan" }];
   switch (role) {
     case "TIM5R": return [{ id: "m:antrean", text: "⏳ Antrean Validasi" }, { id: "m:rekap", text: "📊 Laporan Area" }, ...umum];
-    case "ADMIN": return [{ id: "m:rekap", text: "📊 Lihat Laporan" }, { id: "m:acak", text: "🎲 Buat Jadwal" }, { id: "m:publish", text: "🚀 Kirim Jadwal" }, ...umum];
+    case "ADMIN": return [{ id: "m:rekap", text: "📊 Lihat Laporan" }, { id: "m:kjadwal", text: "🗓️ Jadwal" }, { id: "m:tempat", text: "📍 Kelola Area" }, { id: "m:lainnya", text: "⚙️ Lainnya" }, { id: "m:bantuan", text: "❓ Bantuan" }];
     default: return [{ id: "m:jadwal", text: "📅 Jadwal Saya" }, { id: "m:status", text: "📋 Status Area Saya" }, { id: "m:lapor", text: "📸 Cara Lapor" }, ...umum];
   }
 }
@@ -65,13 +68,14 @@ function barisArea(t: AreaRingkas): string {
   return `${IKON[t.status]} *${wa(t.namaTempat)}*\n${detail}`;
 }
 
-const halaman = (jumlah: number, diminta: number) => {
-  const total = Math.max(1, Math.ceil(jumlah / PER_HALAMAN));
+const PER_HALAMAN = 8; // laporan per halaman
+const halaman = (jumlah: number, diminta: number, per = PER_HALAMAN) => {
+  const total = Math.max(1, Math.ceil(jumlah / per));
   return { total, hal: Math.min(total, Math.max(1, diminta || 1)) };
 };
 
-export function tombolHalaman(menu: string, jumlah: number, diminta: number): Tombol[] {
-  const { total, hal } = halaman(jumlah, diminta);
+export function tombolHalaman(menu: string, jumlah: number, diminta: number, per = PER_HALAMAN): Tombol[] {
+  const { total, hal } = halaman(jumlah, diminta, per);
   return [
     ...(hal < total ? [{ id: `m:${menu}:${hal + 1}`, text: "➡️ Berikutnya" }] : []),
     ...(hal > 1 ? [{ id: `m:${menu}:${hal - 1}`, text: "⬅️ Sebelumnya" }] : []),
@@ -87,17 +91,19 @@ export function teksRekap(namaSiklus: string, tempat: AreaRingkas[], diminta = 1
   const ringkasan = URUT_RINGKASAN.filter((x) => x === "DISETUJUI" || hitung[x] > 0).map((x) => `${IKON[x]} ${LABEL_STATUS[x]}: ${hitung[x]}`);
   const area = [...tempat].sort((a, b) => URUT_AREA.indexOf(a.status) - URUT_AREA.indexOf(b.status) || a.namaTempat.localeCompare(b.namaTempat)).map(barisArea);
   const { total: jml, hal } = halaman(total, diminta);
-  return `📊 *Laporan Area*\n${wa(namaSiklus)}\n\nTingkat disetujui: ${persen}% (${hitung.DISETUJUI} dari ${total} area)\n${ringkasan.join("\n")}\n\n*Halaman ${hal} dari ${jml}*\n\n${area.slice((hal - 1) * PER_HALAMAN, hal * PER_HALAMAN).join("\n\n")}`;
+  return `📊 *Laporan Area*\n${wa(labelSiklus(namaSiklus))}\n\nTingkat disetujui: ${persen}% (${hitung.DISETUJUI} dari ${total} area)\n${ringkasan.join("\n")}\n\n*Halaman ${hal} dari ${jml}*\n\n${area.slice((hal - 1) * PER_HALAMAN, hal * PER_HALAMAN).join("\n\n")}`;
 }
 
 // ---------- Daftar area ----------
-export type AreaDaftar = { namaTempat: string; slug: string; kapasitas: number; pic: { nama: string } | null };
-const PER_HALAMAN = 8; // cukup pendek agar WhatsApp tidak memotong dengan "Read more"
+export type AreaDaftar = { id: string; namaTempat: string; slug: string; kapasitas: number; pic: { nama: string } | null };
+const PER_AREA = 5; // satu tombol per area
 
-export function teksTempat(semua: AreaDaftar[], diminta = 1): { reply: string; buttons: Tombol[] } {
-  const { total, hal } = halaman(semua.length, diminta);
-  const awal = (hal - 1) * PER_HALAMAN;
-  const baris = semua.slice(awal, awal + PER_HALAMAN).map((t, i) =>
-    `*${awal + i + 1}. ${wa(t.namaTempat)}*\n/${t.slug} · ${t.kapasitas} orang` + (t.pic ? `\nPIC: ${wa(t.pic.nama)}` : ""));
-  return { reply: `📍 *Daftar Area Piket*\nHalaman ${hal} dari ${total}\n\n${baris.join("\n\n")}`, buttons: tombolHalaman("tempat", semua.length, diminta) };
+export function teksTempat(semua: AreaDaftar[], diminta = 1, admin = false): { reply: string; buttons: Tombol[] } {
+  const { total, hal } = halaman(semua.length, diminta, PER_AREA);
+  const awal = (hal - 1) * PER_AREA, ini = semua.slice(awal, awal + PER_AREA);
+  const baris = ini.map((a, i) => `${awal + i + 1}. *${wa(a.namaTempat)}* · ${a.kapasitas} orang` + (a.pic ? `\nPIC: ${wa(a.pic.nama)}` : ""));
+  return {
+    reply: `📍 *Daftar Area Piket*\nHalaman ${hal} dari ${total}\n\n${baris.join("\n")}\n\nTekan nama area untuk melihat anggota dan status.`,
+    buttons: [...ini.map((a) => ({ id: `a:${a.id}`, text: potong(`📍 ${a.namaTempat}`) })), ...(admin && hal === 1 ? [{ id: "p:tambah", text: "➕ Tambah Area" }] : []), ...tombolHalaman("tempat", semua.length, diminta, PER_AREA)],
+  };
 }

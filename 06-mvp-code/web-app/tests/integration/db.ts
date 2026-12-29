@@ -6,6 +6,8 @@
  */
 import { PrismaClient } from "@prisma/client";
 
+// Tes bot tidak boleh bergantung pada hari dijalankan: semua hari aktif, libur hanya dari tabel hari_libur
+process.env.BOT_HARI_AKTIF ??= "0,1,2,3,4,5,6";
 export const hasDb = !!process.env.DATABASE_URL_TEST;
 export const skip = hasDb ? false : "DATABASE_URL_TEST kosong (tes integrasi dilewati)";
 export const queries = { n: 0 };
@@ -31,7 +33,7 @@ export async function setup(): Promise<PrismaClient> {
 }
 
 export const reset = (p: PrismaClient) =>
-  p.$executeRawUnsafe('TRUNCATE "validasi","keputusan_validasi","foto_bukti","jadwal_anggota","riwayat_penempatan","siklus_jadwal","tempat_piket","users" CASCADE');
+  p.$executeRawUnsafe('TRUNCATE "hari_libur","tanda_anggota","validasi","keputusan_validasi","foto_bukti","jadwal_anggota","riwayat_penempatan","siklus_jadwal","tempat_piket","users" CASCADE');
 
 export const mkUser = (p: PrismaClient, o: { nama: string; role?: "ADMIN" | "TIM5R" | "PIC" | "SISWA"; wa?: string; nis?: string; isActive?: boolean }) =>
   p.user.create({ data: { nama: o.nama, email: `${o.nama.toLowerCase().replace(/\W+/g, "")}@t.id`, passwordHash: "x", role: o.role ?? "SISWA", noWhatsapp: o.wa ?? null, nis: o.nis ?? null, isActive: o.isActive ?? true } });

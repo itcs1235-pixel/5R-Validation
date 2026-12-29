@@ -1,4 +1,5 @@
 import { getJadwalAktif } from "@/lib/services/siklus.service";
+import { JadwalDaftar } from "./daftar";
 import { LABEL_STATUS } from "@/lib/status";
 
 export const dynamic = "force-dynamic";
@@ -10,19 +11,8 @@ export default async function JadwalPage() {
   if (!siklus) return <p>Belum ada jadwal piket yang aktif.</p>;
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Jadwal Piket 5R - {siklus.namaSiklus}</h1>
-      <div className="grid md:grid-cols-2 gap-4">
-        {tempat.map((t) => (
-          <section key={t.id} className="bg-white rounded-xl shadow p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">{t.namaTempat}</h2>
-              <span className={`text-xs px-2 py-1 rounded ${badge[t.status]}`}>{LABEL_STATUS[t.status]}</span>
-            </div>
-            <p className="text-xs text-slate-500 mb-2">PIC: {t.pic?.nama ?? "-"}</p>
-            <ul className="text-sm list-disc ml-5">{t.jadwalAnggota.map((a) => <li key={a.id}>{a.user.nama}{a.user.kelas ? ` (${a.user.kelas})` : ""}</li>)}</ul>
-          </section>
-        ))}
-      </div>
+      <h1 className="text-2xl font-semibold">Jadwal Piket Harian - {siklus.namaSiklus}</h1>
+      <JadwalDaftar tempat={tempat.map((t) => ({ id: t.id, namaTempat: t.namaTempat, status: LABEL_STATUS[t.status], badge: badge[t.status], pic: t.pic?.nama ?? null, anggota: t.jadwalAnggota.map((x) => ({ id: x.id, nama: x.user.nama, kelas: x.user.kelas })) }))} />
     </div>
   );
 }

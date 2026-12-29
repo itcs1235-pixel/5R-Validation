@@ -1,3 +1,27 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Tema klasik profesional: biru tua + emas, huruf berkait untuk judul. Menimpa kelas utilitas agar semua halaman seragam. */
+:root { --navy: #1b2a49; --navy-2: #14203a; --emas: #b08d57; --kertas: #f5f4f0; --garis: #d6d3cb; --teks: #1f2937; }
+body { font-family: "Segoe UI", Arial, sans-serif; background: var(--kertas); color: var(--teks); line-height: 1.55; }
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: var(--navy); letter-spacing: .01em; }
+h1 { border-bottom: 2px solid var(--emas); padding-bottom: .45rem; }
+a { color: var(--navy); }
+.bg-white { background: #fff; border: 1px solid var(--garis); box-shadow: none; border-radius: 4px; }
+.rounded-xl, .rounded { border-radius: 4px; }
+.shadow { box-shadow: none; }
+button.bg-slate-900, button.bg-emerald-700, .bg-slate-900, .bg-emerald-700 { background: var(--navy); color: #fff; border-radius: 3px; }
+button.bg-slate-900:hover:not(:disabled), button.bg-emerald-700:hover:not(:disabled) { background: var(--navy-2); }
+button.border { border-color: var(--navy); color: var(--navy); background: #fff; }
+input, select, textarea { background: #fff; border: 1px solid #b8b4a8; border-radius: 3px; }
+:focus-visible { outline: 2px solid var(--emas); outline-offset: 1px; }
+table { border-collapse: collapse; }
+table thead th { background: var(--navy); color: #fff !important; font-weight: 600; padding: .55rem .6rem; }
+table tbody tr:nth-child(even) { background: #faf9f6; }
+table tbody tr:hover { background: #f1eee5; }
+.situs-header { background: var(--navy); color: #fff; border-bottom: 3px solid var(--emas); }
+.situs-nav { background: var(--navy-2); }
+.situs-nav a { color: #e8e4d8; padding: .65rem .9rem; display: inline-block; font-size: .875rem; }
+.situs-nav a:hover { background: rgba(255,255,255,.08); color: #fff; }
+@media print { .situs-header, .situs-nav, .situs-footer { display: none; } body { background: #fff; } }

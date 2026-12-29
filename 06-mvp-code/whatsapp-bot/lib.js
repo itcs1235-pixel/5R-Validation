@@ -125,7 +125,7 @@ export function buttonIdOf(m) {
 /** Kartu interaktif native-flow. quick_reply tampil di Android, iOS, dan Web (tombol legacy tidak). Foto menjadi header kartu: foto + tombol = SATU pesan. */
 async function kirimTombol(sock, jid, { text, image, buttons }) {
   try {
-    const kartu = new MB.Button(sock).setBody(text).setFooter("Piket 5R");
+    const kartu = new MB.Button(sock).setBody(text).setFooter("Piket Harian");
     if (image) kartu.setImage(image);
     for (const b of buttons) kartu.addReply(b.text, b.id);
     await kartu.send(jid);
@@ -145,6 +145,7 @@ export async function kirim(sock, jid, { text, image, buttons }) {
 
 /** Kirim balasan server (teks, foto, atau kartu tombol), lalu antrekan notifikasi. */
 export async function sendReply(sock, jid, out, outbox) {
+  if (!out.reply && !out.image) return; // diblokir pelindung spam: tidak dibalas
   await kirim(sock, jid, { text: numberMenu.render(jid, out.reply, out.buttons), image: out.image, buttons: out.buttons });
   if (out.notify?.length) outbox.push(out.notify);
 }

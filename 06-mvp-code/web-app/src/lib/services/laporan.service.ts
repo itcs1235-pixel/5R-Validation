@@ -2,10 +2,12 @@
  * Laporan piket (FR-03, FR-04, FR-06): mahasiswa/PIC mengunggah foto bukti -> status MENUNGGU -> antrean Tim 5R.
  * Foto diberi watermark tanggal-jam + area + nama pelapor oleh server (bukan ditulis mahasiswa) dan disimpan append-only.
  */
+import { cariMirip, AMBANG, type FotoLama } from "../foto-hash";
 import { prisma } from "../prisma";
 import { HttpError } from "../errors";
 import { log } from "../log";
-import { saveImage, deleteImageByUrl } from "../storage";
+import { saveImage, readImage, deleteImageByUrl } from "../storage";
+import { sidikFoto } from "../image";
 import { waktuWatermark } from "../dates";
 import { overallStatus, type StatusValidasi } from "../status";
 import { getActiveSiklus } from "./siklus.service";
@@ -35,6 +37,21 @@ export async function submitLaporan(a: { actor: { id: string; role: string; nama
   const sekarang = new Date();
   // Foto diproses SEBELUM transaksi (ffmpeg lambat; jangan menahan koneksi DB)
   const url = await saveImage(a.buf, { baris1: waktuWatermark(sekarang), baris2: `${tempat.namaTempat} - ${a.actor.nama}` });
+  // Foto lama/dipakai ulang: bandingkan sidik visual dengan semua foto 90 hari terakhir (area mana pun, siapa pun)
+  let hash: string | null = null, mirip: { jarak: number; foto: FotoLama } | null = null;
+  try {
+    const saved = await readImage(url.split("/").pop()!);
+    if (saved) hash = await sidikFoto(saved.buf);
+    if (hash) {
+      const lama = await prisma.fotoBukti.findMany({ where: { hash: { not: null }, createdAt: { gte: new Date(Date.now() - 90 * 864e5) } }, select: { hash: true, waktuAmbil: true, tempatPiket: { select: { namaTempat: true } } } });
+      mirip = cariMirip(hash, lama.map((f) => ({ hash: f.hash, waktu: f.waktuAmbil, area: f.tempatPiket.namaTempat })));
+    }
+  } catch (e) { log.warn("sidik foto gagal; pemeriksaan foto ulang dilewati", { err: (e as Error).message }); }
+  if (mirip && mirip.jarak <= AMBANG.tolak) {
+    await deleteImageByUrl(url);
+    log.warn("foto ulang ditolak", { oleh: a.actor.id, tempatId: tempat.id, jarak: mirip.jarak });
+    throw new HttpError(409, `Foto ini sama dengan foto yang pernah dikirim (${mirip.foto.area}, ${waktuWatermark(mirip.foto.waktu)}). Ambil foto BARU sekarang di area piket, lalu kirim.`);
+  }
   try {
     await prisma.$transaction(async (tx) => {
       // Hanya BELUM/DITOLAK yang boleh menjadi MENUNGGU; dua anggota mengunggah serentak -> yang kedua ditolak
@@ -43,7 +60,7 @@ export async function submitLaporan(a: { actor: { id: string; role: string; nama
         data: { status: "MENUNGGU", fotoBuktiUrl: url, catatan: null, validatorId: null, validatedAt: null },
       });
       if (r.count !== rows.length) throw new HttpError(409, "Laporan baru saja diperbarui anggota lain. Cek /status.");
-      await tx.fotoBukti.create({ data: { siklusId: siklus.id, tempatPiketId: tempat.id, diunggahOlehId: a.actor.id, berkas: url, waktuAmbil: sekarang, catatan: a.catatan?.slice(0, 500) || null } });
+      await tx.fotoBukti.create({ data: { siklusId: siklus.id, tempatPiketId: tempat.id, diunggahOlehId: a.actor.id, berkas: url, waktuAmbil: sekarang, hash, catatan: a.catatan?.slice(0, 500) || null } });
     });
   } catch (e) {
     await deleteImageByUrl(url); // jangan meninggalkan file yatim
@@ -51,7 +68,7 @@ export async function submitLaporan(a: { actor: { id: string; role: string; nama
   }
   const tim5r = await prisma.user.findMany({ where: { role: "TIM5R", isActive: true, noWhatsapp: { not: null } }, select: { noWhatsapp: true } });
   log.info("laporan piket masuk", { tempatId: tempat.id, oleh: a.actor.id, ulang: status === "DITOLAK", tim5r: tim5r.length });
-  return { tempat, url, waktu: sekarang, ulang: status === "DITOLAK", tim5r: tim5r.map((u) => u.noWhatsapp!) };
+  return { tempat, url, waktu: sekarang, mirip: mirip ? { area: mirip.foto.area, waktu: mirip.foto.waktu } : null, ulang: status === "DITOLAK", tim5r: tim5r.map((u) => u.noWhatsapp!) };
 }
 
 /** Semua area berjadwal pada siklus aktif + status + foto terbaru. Antrean = yang berstatus MENUNGGU, terlama dulu. */

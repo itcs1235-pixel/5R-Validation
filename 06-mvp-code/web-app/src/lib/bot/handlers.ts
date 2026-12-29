@@ -2,6 +2,7 @@
  * Logika bot WhatsApp. Gateway (whatsapp-bot/) hanya transport; semua keputusan & RBAC ada di sini.
  * Pengguna dikenali dari nomor WA (users.noWhatsapp), bukan dari isi pesan.
  */
+import { statusLibur, daftarLiburMendatang, tambahLibur, hapusLibur } from "@/lib/services/libur.service";
 import { prisma } from "../prisma";
 import { log, maskPhone } from "../log";
 import { HttpError } from "../errors";
@@ -13,7 +14,7 @@ import { createTempat, findTempat, parseKapasitas, type TempatMatch } from "../s
 import { validateTempat } from "../services/validasi.service";
 import { submitLaporan, getDaftarLaporan } from "../services/laporan.service";
 import { LABEL_STATUS, type StatusValidasi } from "../status";
-import { wa, IKON, potong, teksMenu, tombolMenu, teksRekap, tombolHalaman, TOMBOL_MENU, TOMBOL_YA_BATAL, teksTempat, type Role, type Tombol } from "./tampilan";
+import { wa, IKON, potong, teksMenu, tombolMenu, teksRekap, labelSiklus, tombolHalaman, TOMBOL_MENU, TOMBOL_YA_BATAL, teksTempat, type Role, type Tombol } from "./tampilan";
 
 export type BotIn = { from: string; text?: string; image?: string; mime?: string; caption?: string; button?: string };
 export type BotOut = {
@@ -29,7 +30,7 @@ const CONFIRM_MS = 2 * 60 * 1000;
 const MAX_TEXT = 500;
 const MAX_PESAN = 1000; // /pesan dan /siaran boleh lebih panjang (pengumuman)
 const MAX_BASE64 = Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 16;
-const NOT_REGISTERED = "Nomor kamu belum terdaftar di sistem 5R. Hubungi Admin 5R untuk mendaftarkan nomor WhatsApp.";
+const NOT_REGISTERED = "Nomor kamu belum terdaftar di Piket Harian. Hubungi Admin untuk mendaftarkan nomor WhatsApp.";
 
 // Konfirmasi aksi destruktif (in-memory, single instance; multi-instance -> DB/Redis). Dipangkas agar tidak bocor memori.
 type Kirim = { ids: string[] | null; teks: string }; // ids null = semua tempat piket (/siaran)
@@ -55,6 +56,20 @@ function takeTolak(from: string) {
   return t && t.exp > Date.now() ? t : null;
 }
 
+// Tombol yang butuh ketikan (pesan, batas, PIC, libur...): pesan teks BERIKUTNYA diteruskan sebagai perintah yang setara. Satu pesan saja.
+const INPUT_MS = 5 * 60 * 1000;
+const inputMap = new Map<string, { kind: string; tempatId?: string; exp: number }>();
+const PROMPT: Record<string, string> = {
+  pesan: "✉️ *Pesan ke area*\nKetik isi pesan untuk anggota area ini.",
+  batas: "🚧 *Batas area*\nKetik batas area ini, contoh: _Seluruh lantai sampai pintu belakang_.",
+  standar: "🧼 *Standar bersih*\nKetik standar bersih area ini, contoh: _Lantai disapu dan dipel_.",
+  setpic: "⭐ *Tetapkan PIC*\nKetik NIS siswa yang menjadi PIC area ini.",
+  tambah: "➕ *Tambah area*\nKetik nama dan kapasitas, contoh: _Taman Depan 8_.",
+  libur: "🏖️ *Tambah libur*\nKetik tanggal dan keterangan, contoh: _2026-12-25 Natal_.",
+  siaran: "📢 *Pengumuman ke semua area*\nKetik isi pengumuman.",
+};
+const takeInput = (from: string) => { const x = inputMap.get(from); inputMap.delete(from); return x && x.exp > Date.now() ? x : null; };
+
 const tombolKeputusan = (tempatId: string): Tombol[] => [{ id: `ok:${tempatId}`, text: "✅ Disetujui" }, { id: `no:${tempatId}`, text: "❌ Ditolak" }];
 const LANJUT: Tombol[] = [{ id: "m:antrean", text: "⏳ Antrean" }, TOMBOL_MENU];
 
@@ -69,6 +84,10 @@ export async function handleBot(b: BotIn): Promise<BotOut> {
     log.info("bot: nomor tidak terdaftar", { from: maskPhone(b.from) });
     return { reply: NOT_REGISTERED };
   }
+  if (user.role !== "ADMIN") {
+    const l = await statusLibur();
+    if (l.libur) return { reply: `🏖️ *Hari libur*${l.keterangan ? `\n${wa(l.keterangan)}` : ""}\n\nBot piket tidak aktif hari ini. Silakan gunakan lagi pada hari sekolah.` };
+  }
   try {
     return await dispatch(user, b);
   } catch (e) {
@@ -80,6 +99,7 @@ export async function handleBot(b: BotIn): Promise<BotOut> {
 
 async function dispatch(u: U, b: BotIn): Promise<BotOut> {
   const tolak = takeTolak(b.from);
+  const input = takeInput(b.from);
   if (b.button) return handleButton(u, b.from, b.button);
   if (b.image) return handleImage(u, b);
 
@@ -88,6 +108,16 @@ async function dispatch(u: U, b: BotIn): Promise<BotOut> {
   if (pesanMassal && raw.length > MAX_PESAN) return { reply: `Pesan terlalu panjang (maks ${MAX_PESAN} karakter, pesanmu ${raw.length}).` };
   const text = raw.slice(0, pesanMassal ? MAX_PESAN : MAX_TEXT);
   if (!text.startsWith("/")) {
+    if (input && text) {
+      if (/^batal$/i.test(text)) return { reply: "Dibatalkan 👍", buttons: [TOMBOL_MENU] };
+      const slug = input.tempatId ? (await prisma.tempatPiket.findUnique({ where: { id: input.tempatId }, select: { slug: true } }))?.slug : "-";
+      const cmd = slug ? ({ pesan: `/pesan ${slug} `, batas: `/batas ${slug} `, standar: `/standar ${slug} `, setpic: `/setpic ${slug} `, tambah: "/tempat tambah ", libur: "/libur ", siaran: "/siaran " } as Record<string, string>)[input.kind] : null;
+      if (cmd) {
+        const r = await dispatch(u, { from: b.from, text: cmd + text });
+        const lanjut: Tombol[] = input.kind === "libur" ? [{ id: "m:libur", text: "🏖️ Daftar Libur" }, TOMBOL_MENU] : [{ id: "m:tempat", text: "⬅️ Daftar Area" }, TOMBOL_MENU];
+        return { ...r, buttons: r.buttons ?? lanjut };
+      }
+    }
     if (tolak && text) return /^batal$/i.test(text) ? { reply: "Penolakan dibatalkan. Laporan tetap menunggu validasi.", buttons: LANJUT } : alasanTolak(u, tolak.tempatId, text);
     return menu(u); // chat apa pun memicu menu tombol
   }
@@ -110,8 +140,9 @@ async function dispatch(u: U, b: BotIn): Promise<BotOut> {
     case "standar": return setInfoTempat(u, "standarBersih", args);
     case "rekap": return rekap(u, Number(args[0] ?? 1));
     case "acak": return askConfirm(u, b.from, "acak");
-    case "publish": return publish(u);
+    case "publish": return askPublish(u, b.from);
     case "setpic": return setPic(u, args);
+    case "libur": return kelolaLibur(u, args);
     case "pesan": case "siaran": return kirimPreview(u, b.from, text);
     case "ya": return confirm(u, b.from);
     default: return { reply: `Perintah /${cmd.slice(0, 20)} tidak dikenal. Ketik /help.`, buttons: [TOMBOL_MENU] };
@@ -125,12 +156,12 @@ function tempatMiss(r: TempatMatch): BotOut {
 
 function helpText(role: Role): string {
   const bagian = (judul: string, isi: [string, string][]) => `\n\n*${judul}*\n` + isi.map(([c, k]) => `${c}\n↳ ${k}`).join("\n");
-  let t = "❓ *Bantuan Piket 5R*" + bagian("Umum", [["/menu", "Buka menu"], ["/tempat", "Daftar area"], ["/jadwal", "Jadwal saya"], ["/jadwal kantin", "Anggota suatu area"], ["/status kantin", "Status laporan"]]);
-  if (role === "SISWA" || role === "PIC") t += "\n\n*Lapor piket*\nFoto area dengan kamera WhatsApp, lalu isi caption dengan kode area, contoh: /kantin";
+  let t = "❓ *Bantuan Piket Harian*\nSemua fitur ada di tombol /menu. Perintah di bawah hanya jalan pintas." + bagian("Umum", [["/menu", "Buka menu"], ["/tempat", "Daftar area"], ["/jadwal", "Jadwal saya"], ["/jadwal kantin", "Anggota suatu area"], ["/status kantin", "Status laporan"]]);
+  if (role === "SISWA" || role === "PIC") t += "\n\n*Lapor piket*\nCukup kirim foto area yang sudah bersih, tanpa caption.";
   if (role === "TIM5R") t += bagian("Validasi", [["/antrean", "Laporan yang menunggu"], ["/lihat kantin", "Lihat foto"], ["/setuju kantin", "Setujui"], ["/tolak kantin alasan", "Tolak, alasan wajib"], ["/rekap", "Laporan semua area"]]);
   if (role === "ADMIN") t +=
     bagian("Jadwal", [["/acak", "Buat jadwal baru"], ["/publish", "Kirim jadwal ke siswa"], ["/rekap", "Laporan semua area"]]) +
-    bagian("Kelola area", [["/tempat tambah Nama 8", "Tambah area"], ["/tempat ubah kantin 8", "Ubah kapasitas"], ["/tempat hapus kantin", "Nonaktifkan area"], ["/setpic kantin NIS", "Tetapkan PIC"], ["/batas kantin teks", "Batas area"], ["/standar kantin teks", "Standar bersih"]]) +
+    bagian("Kelola area", [["/tempat tambah Nama 8", "Tambah area"], ["/tempat ubah kantin 8", "Ubah kapasitas"], ["/tempat hapus kantin", "Nonaktifkan area"], ["/setpic kantin NIS", "Tetapkan PIC"], ["/libur", "Atur hari libur bot"], ["/batas kantin teks", "Batas area"], ["/standar kantin teks", "Standar bersih"]]) +
     bagian("Pengumuman", [["/pesan kantin isi", "Ke area tertentu"], ["/siaran isi", "Ke semua area"]]);
   return t;
 }
@@ -144,13 +175,13 @@ async function jadwal(u: U, q: string): Promise<BotOut> {
     const r = await findTempat(q);
     if (!r.one) return tempatMiss(r);
     const rows = await prisma.jadwalAnggota.findMany({ where: { siklusId: siklus.id, tempatPiketId: r.one.id }, select: { user: { select: { nama: true } } } });
-    return { reply: `👥 *${wa(r.one.namaTempat)}*\n${siklus.namaSiklus}\n\n` + (rows.length ? rows.map((x, i) => `${i + 1}. ${wa(x.user.nama)}`).join("\n") : "Belum ada anggota.") };
+    return { reply: `👥 *${wa(r.one.namaTempat)}*\n${labelSiklus(siklus.namaSiklus)}\n\n` + (rows.length ? rows.map((x, i) => `${i + 1}. ${wa(x.user.nama)}`).join("\n") : "Belum ada anggota.") };
   }
   const mine = await prisma.jadwalAnggota.findFirst({ where: { siklusId: siklus.id, userId: u.id }, include: { tempatPiket: true, validasi: { select: { status: true } } } });
   if (!mine) return { reply: "Kamu tidak punya jadwal piket pada siklus ini." };
   const t = mine.tempatPiket;
   const st = mine.validasi?.status ?? "BELUM";
-  return { reply: `📅 *Jadwal piket kamu*\n${siklus.namaSiklus}\n\n📍 *${wa(t.namaTempat)}*${t.jenis ? ` (${wa(t.jenis)})` : ""}\n${IKON[st]} ${LABEL_STATUS[st]}\n\n*Batas area*\n${t.batasArea ? wa(t.batasArea) : "-"}\n\nStandar bersih: ${t.standarBersih ? wa(t.standarBersih) : "-"}\n\nSetelah piket, kirim foto dengan caption: /${t.slug}` };
+  return { reply: `📅 *Jadwal piket kamu*\n${labelSiklus(siklus.namaSiklus)}\n\n📍 *${wa(t.namaTempat)}*${t.jenis ? ` (${wa(t.jenis)})` : ""}\n${IKON[st]} ${LABEL_STATUS[st]}\n\n*Batas area*\n${t.batasArea ? wa(t.batasArea) : "-"}\n\nStandar bersih: ${t.standarBersih ? wa(t.standarBersih) : "-"}\n\nSetelah piket, kirim foto area yang sudah bersih.` };
 }
 
 async function statusTempat(q: string): Promise<BotOut> {
@@ -168,7 +199,7 @@ async function statusTempat(q: string): Promise<BotOut> {
   // Validasi terbaru: satu kali lewat O(n), tanpa sort
   let done: (typeof rows)[number] | undefined;
   for (const x of rows) if (x.validatedAt && (!done || x.validatedAt > done.validatedAt!)) done = x;
-  let out = `📋 *Status ${wa(t.namaTempat)}*\n${siklus.namaSiklus}\n\n${IKON[st]} *${LABEL_STATUS[st]}*\n`;
+  let out = `📋 *Status ${wa(t.namaTempat)}*\n${labelSiklus(siklus.namaSiklus)}\n\n${IKON[st]} *${LABEL_STATUS[st]}*\n`;
   if (done && (st === "DISETUJUI" || st === "DITOLAK")) {
     out += `\nDiperiksa: ${wa(done.validator?.nama ?? "-")}\n${fmtWaktu(done.validatedAt!)}\n`;
     if (done.catatan) out += `Catatan: ${wa(done.catatan)}\n`;
@@ -180,8 +211,11 @@ async function statusTempat(q: string): Promise<BotOut> {
 // ---------- Mahasiswa/PIC: kirim foto laporan ----------
 async function handleImage(u: U, b: BotIn): Promise<BotOut> {
   if (deny(u, "SISWA", "PIC")) return { reply: "Foto laporan piket hanya dikirim oleh mahasiswa atau PIC area." };
-  const m = /^\/([a-z0-9-]{1,60})\s*([\s\S]*)$/i.exec((b.caption ?? "").trim());
-  if (!m) return { reply: "Tambahkan caption berisi kode area, contoh: `/kantin`. Lihat /tempat." };
+  const cap = (b.caption ?? "").trim();
+  let m: string[] | null = null;
+  if (cap.startsWith("/")) m = /^\/([a-z0-9-]{1,60})\s*([\s\S]*)$/i.exec(cap);
+  else { const a = await areaSaya(u); if (a) m = [cap, a.tempat.slug, cap]; } // tanpa caption: otomatis area sendiri
+  if (!m) return { reply: "Kamu belum punya jadwal piket pada siklus aktif, jadi foto belum bisa dikirim.", buttons: [TOMBOL_MENU] };
   const r = await findTempat(m[1]);
   if (!r.one) return tempatMiss(r);
   if ((b.image ?? "").length > MAX_BASE64) return { reply: "Ukuran gambar maksimal 5 MB." }; // cek SEBELUM decode (cegah lonjakan memori)
@@ -190,7 +224,7 @@ async function handleImage(u: U, b: BotIn): Promise<BotOut> {
   const img = await readImage(s.url.split("/").pop()!);
   const b64 = img?.buf.toString("base64");
   // FR-11: Tim 5R diberi tahu ada laporan baru, lengkap dengan fotonya (hasil olahan + watermark)
-  const notify = s.tim5r.map((to) => ({ to, image: b64, text: `📥 *Laporan ${s.ulang ? "ULANG " : ""}baru*\n\n📍 *${wa(s.tempat.namaTempat)}*\n👤 ${wa(u.nama)}\n\nCek: /lihat ${s.tempat.slug}`, buttons: tombolKeputusan(s.tempat.id) }));
+  const notify = s.tim5r.map((to) => ({ to, image: b64, text: `📥 *Laporan ${s.ulang ? "ULANG " : ""}baru*\n\n📍 *${wa(s.tempat.namaTempat)}*\n👤 ${wa(u.nama)}\n\nCek: /lihat ${s.tempat.slug}${s.mirip ? `\n\n⚠️ *Mirip foto lama*\n${wa(s.mirip.area)}, ${waktuWatermark(s.mirip.waktu)}\nPeriksa apakah ini foto baru.` : ""}`, buttons: tombolKeputusan(s.tempat.id) }));
   return { reply: `✅ *Foto diterima*\n\n📍 *${wa(s.tempat.namaTempat)}*\n${waktuWatermark(s.waktu)}\n\n⏳ Menunggu validasi Tim 5R`, notify, buttons: [{ id: "m:status", text: "📋 Cek Status" }, TOMBOL_MENU] };
 }
 
@@ -233,7 +267,7 @@ async function lihatTempat(tempatId: string, namaTempat: string): Promise<BotOut
 async function putuskan(u: U, tempatId: string, status: "DISETUJUI" | "DITOLAK", catatan?: string): Promise<BotOut> {
   const r = await validateTempat({ actor: u, tempatId, status, catatan });
   if (status === "DISETUJUI") return { reply: `✅ *${wa(r.tempat.namaTempat)}* disetujui ✅` }; // FR-07: notifikasi hanya saat ditolak
-  const notify = r.notify.map((to) => ({ to, text: `❌ *Piket ${wa(r.tempat.namaTempat)} DITOLAK*\n\n*Alasan:*\n${wa(r.catatan!)}\n\nSilakan piket ulang, lalu kirim foto baru dengan caption /${r.tempat.slug}` }));
+  const notify = r.notify.map((to) => ({ to, text: `❌ *Piket ${wa(r.tempat.namaTempat)} DITOLAK*\n\n*Alasan:*\n${wa(r.catatan!)}\n\nSilakan piket ulang, lalu kirim foto baru.` }));
   return { reply: `*${wa(r.tempat.namaTempat)}* ditolak ❌. ${notify.length} mahasiswa diberi tahu.`, notify };
 }
 
@@ -252,12 +286,18 @@ async function alasanTolak(u: U, tempatId: string, alasan: string): Promise<BotO
 }
 
 async function handleButton(u: U, from: string, id: string): Promise<BotOut> {
+  const ar = /^a:([A-Za-z0-9_-]{10,40})$/.exec(id);
+  if (ar) return areaDetail(u, ar[1]);
+  const pr = /^p:([a-z]+)(?::([A-Za-z0-9_-]{10,40}))?$/.exec(id);
+  if (pr) return mintaInput(u, from, pr[1], pr[2]);
+  const lb = /^l:(\d{4}-\d{2}-\d{2})$/.exec(id);
+  if (lb) { const d = deny(u, "ADMIN"); if (d) return d; await hapusLibur(lb[1]); return kelolaLibur(u, []); }
   const mn = /^m:([a-z]+)(?::(\d{1,3}))?$/.exec(id);
   if (mn) return handleMenu(u, from, mn[1], mn[2]);
   const m = /^(ok|no|v):([A-Za-z0-9_-]{10,40})$/.exec(id);
   if (!m) return { reply: "Tombol tidak dikenal." };
   const d = deny(u, "TIM5R"); if (d) return d;
-  if (m[1] === "v") return lihatTempat(m[2], "Area ini");
+  if (m[1] === "v") return kembali(await lihatTempat(m[2], "Area ini"));
   if (m[1] === "ok") return { ...(await putuskan(u, m[2], "DISETUJUI")), buttons: LANJUT };
   const t = await prisma.tempatPiket.findUnique({ where: { id: m[2] }, select: { slug: true, namaTempat: true } });
   if (!t) return { reply: "Tempat tidak ditemukan." };
@@ -280,10 +320,29 @@ async function handleMenu(u: U, from: string, aksi: string, hal?: string): Promi
     case "rekap": return kembali(await rekap(u, Number(hal ?? 1)));
     case "acak": return askConfirm(u, from, "acak");
     case "publish": return askPublish(u, from);
-    case "ya": return confirm(u, from);
-    case "batal": confirmMap.delete(from); return kembali({ reply: "Dibatalkan 👍" });
+    case "ya": return kembali(await confirm(u, from));
+    case "kjadwal": { const d = deny(u, "ADMIN"); if (d) return d; return { reply: "🗓️ *Jadwal*\nPilih tindakan.", buttons: [{ id: "m:acak", text: "🎲 Buat Jadwal" }, { id: "m:publish", text: "🚀 Kirim Jadwal" }, TOMBOL_MENU] }; }
+    case "lainnya": { const d = deny(u, "ADMIN"); if (d) return d; return { reply: "⚙️ *Lainnya*\nPilih tindakan.", buttons: [{ id: "p:siaran", text: "📢 Pengumuman" }, { id: "m:libur", text: "🏖️ Hari Libur" }, TOMBOL_MENU] }; }
+    case "libur": return kelolaLibur(u, []);
+    case "batal": inputMap.delete(from); confirmMap.delete(from); return kembali({ reply: "Dibatalkan 👍" });
     default: return { reply: "Tombol tidak dikenal." };
   }
+}
+
+async function areaDetail(u: U, tempatId: string): Promise<BotOut> {
+  const t = await prisma.tempatPiket.findFirst({ where: { id: tempatId, isActive: true }, select: { id: true, slug: true } });
+  if (!t) return { reply: "Area tidak ditemukan.", buttons: [TOMBOL_MENU] };
+  const out = await statusTempat(t.slug);
+  const aksi: Tombol[] = u.role === "TIM5R" ? [{ id: `v:${t.id}`, text: "🔍 Lihat Foto" }]
+    : u.role === "ADMIN" ? [{ id: `p:pesan:${t.id}`, text: "✉️ Kirim Pesan" }, { id: `p:batas:${t.id}`, text: "🚧 Atur Batas" }, { id: `p:standar:${t.id}`, text: "🧼 Atur Standar" }, { id: `p:setpic:${t.id}`, text: "⭐ Tetapkan PIC" }] : [];
+  return { ...out, buttons: [...aksi, { id: "m:tempat", text: "⬅️ Daftar Area" }, TOMBOL_MENU] };
+}
+
+function mintaInput(u: U, from: string, kind: string, tempatId?: string): BotOut {
+  const d = deny(u, "ADMIN"); if (d) return d;
+  if (!PROMPT[kind]) return { reply: "Tombol tidak dikenal." };
+  inputMap.set(from, { kind, tempatId, exp: Date.now() + INPUT_MS });
+  return { reply: `${PROMPT[kind]}\n\nKetik sekarang, atau tekan Batal.`, buttons: [{ id: "m:batal", text: "Batal" }] };
 }
 
 async function menu(u: U): Promise<BotOut> {
@@ -318,9 +377,8 @@ async function statusSaya(u: U): Promise<BotOut> {
   return a ? statusTempat(a.tempat.slug) : { reply: "Kamu tidak punya jadwal piket pada siklus ini." };
 }
 
-async function caraLapor(u: U): Promise<BotOut> {
-  const a = await areaSaya(u);
-  return { reply: `📸 *Cara lapor piket*\n\n1. Selesaikan piket\n2. Buka kamera WhatsApp\n3. Foto area yang sudah bersih\n4. Isi caption: ${a ? `/${a.tempat.slug}` : "/kode-area"}\n\nJika ditolak, piket ulang lalu kirim foto baru.` };
+async function caraLapor(_u: U): Promise<BotOut> {
+  return { reply: `📸 *Cara lapor piket*\n\n1. Selesaikan piket\n2. Buka kamera WhatsApp\n3. Foto area yang sudah bersih\n4. Kirim fotonya, tanpa caption\n\nJika ditolak, piket ulang lalu kirim foto baru.` };
 }
 
 // ---------- Admin ----------
@@ -408,7 +466,7 @@ async function confirm(u: U, from: string): Promise<BotOut> {
     const k = c.kirim!;
     const rc = await resolvePenerima(k.ids, from); // dihitung ulang: data bisa berubah sejak pratinjau
     if (!rc.numbers.length) return { reply: "Tidak ada penerima lagi (data berubah sejak pratinjau). Dibatalkan." };
-    const header = k.ids ? `*Pesan Admin 5R* - ${rc.tempat.join(", ")}` : "*Pengumuman Admin 5R*";
+    const header = k.ids ? `*Pesan Admin Piket* - ${rc.tempat.join(", ")}` : "*Pengumuman Admin Piket*";
     const menit = Math.max(1, Math.ceil((rc.numbers.length * 1.2) / 60)); // gateway memberi jeda ±1,2 dtk per pesan
     log.info("pesan admin diantrekan", { by: u.id, penerima: rc.numbers.length, tempat: rc.tempat.length, panjang: k.teks.length }); // isi pesan tidak dicatat
     return { reply: `Diantrekan ke ${rc.numbers.length} penerima (perkiraan selesai ±${menit} menit).`, notify: rc.numbers.map((to) => ({ to, text: `${header}\n${k.teks}` })) };
@@ -426,7 +484,7 @@ async function confirm(u: U, from: string): Promise<BotOut> {
   const siklus = existing ?? (await createSiklus(u.id));
   try {
     const r = await generateJadwal(siklus.id);
-    let out = `✅ *Jadwal sudah ${existing ? "diacak ulang" : "dibuat"}*\nPekan: ${siklus.namaSiklus.replace(/^Minggu /, "mulai ")}\n\n${r.totalSiswa} siswa sudah mendapat tempat (tersedia ${r.totalSlot} tempat).\n\n*Belum dikirim ke siswa.*`;
+    let out = `✅ *Jadwal sudah ${existing ? "diacak ulang" : "dibuat"}*\n${labelSiklus(siklus.namaSiklus)}\n\n${r.totalSiswa} siswa sudah mendapat tempat (tersedia ${r.totalSlot} tempat).\n\n*Belum dikirim ke siswa.*`;
     if (r.warnings.length) out += `\n\n⚠️ ${r.warnings.length} siswa terpaksa mendapat area yang berulang.`;
     return { reply: out + "\n\nJika sudah sesuai, tekan *Kirim Jadwal* atau ketik /publish.", buttons: [{ id: "m:publish", text: "🚀 Kirim Jadwal" }, { id: "m:acak", text: "🎲 Acak Ulang" }, TOMBOL_MENU] };
   } catch (e) {
@@ -448,22 +506,22 @@ async function publish(u: U): Promise<BotOut> {
   const picSudah = new Set<string>();
   for (const r of rows) {
     const t = r.tempatPiket;
-    if (r.user.noWhatsapp) notify.push({ to: r.user.noWhatsapp, text: `📅 *Jadwal piket baru*\n${draft.namaSiklus}\n\n📍 *${wa(t.namaTempat)}*\n\nSetelah piket, kirim foto dengan caption /${t.slug}` });
+    if (r.user.noWhatsapp) notify.push({ to: r.user.noWhatsapp, text: `📅 *Jadwal piket baru*\n${labelSiklus(draft.namaSiklus)}\n\n📍 *${wa(t.namaTempat)}*\n\nSetelah piket, kirim foto area yang sudah bersih.` });
     const pn = t.pic?.noWhatsapp;
     if (pn && !picSudah.has(t.id)) {
       picSudah.add(t.id);
-      notify.push({ to: pn, text: `⭐ *Kamu PIC ${wa(t.namaTempat)}*\n${draft.namaSiklus}\n\nKamu boleh melapor untuk area ini.\nCaption foto: /${t.slug}` });
+      notify.push({ to: pn, text: `⭐ *Kamu PIC ${wa(t.namaTempat)}*\n${labelSiklus(draft.namaSiklus)}\n\nKamu boleh melapor untuk area ini.\nKirim foto area yang sudah bersih.` });
     }
   }
   log.info("siklus dipublish via bot", { siklusId: draft.id, by: u.id, notifikasi: notify.length });
-  return { reply: `✅ *Jadwal terkirim*\n${draft.namaSiklus}\n\n${notify.length} penerima diberi tahu.`, notify };
+  return { reply: `✅ *Jadwal terkirim*\n${labelSiklus(draft.namaSiklus)}\n\n${notify.length} penerima diberi tahu.`, notify };
 }
 
 async function handleTempat(u: U, from: string, args: string[]): Promise<BotOut> {
   const sub = (args[0] ?? "").toLowerCase();
   if (!["tambah", "ubah", "hapus"].includes(sub)) {
-    const all = await prisma.tempatPiket.findMany({ where: { isActive: true }, orderBy: { namaTempat: "asc" }, select: { namaTempat: true, slug: true, kapasitas: true, pic: { select: { nama: true } } } });
-    return all.length ? teksTempat(all, Number(args[0] ?? 1)) : { reply: "Belum ada tempat piket." };
+    const all = await prisma.tempatPiket.findMany({ where: { isActive: true }, orderBy: { namaTempat: "asc" }, select: { id: true, namaTempat: true, slug: true, kapasitas: true, pic: { select: { nama: true } } } });
+    return all.length ? teksTempat(all, Number(args[0] ?? 1), u.role === "ADMIN") : { reply: "Belum ada tempat piket." };
   }
   const d = deny(u, "ADMIN"); if (d) return d;
   const rest = args.slice(1);
@@ -485,6 +543,15 @@ async function handleTempat(u: U, from: string, args: string[]): Promise<BotOut>
   const r = await findTempat(rest.join(" "));
   if (!r.one) return tempatMiss(r);
   return askConfirm(u, from, "hapus", r.one.slug);
+}
+
+async function kelolaLibur(u: U, args: string[]): Promise<BotOut> {
+  const d = deny(u, "ADMIN"); if (d) return d;
+  if (args[0]?.toLowerCase() === "hapus") { await hapusLibur(args[1] ?? ""); return { reply: `✅ Libur ${wa(args[1])} dihapus.` }; }
+  if (args[0]) { await tambahLibur(args[0], args.slice(1).join(" ").slice(0, 80) || null); return { reply: `✅ ${wa(args[0])} ditetapkan libur. Bot nonaktif untuk selain Admin.` }; }
+  const l = (await daftarLiburMendatang()).slice(0, 5);
+  return { reply: `🏖️ *Hari libur mendatang*\nAkhir pekan otomatis libur.\n\n` + (l.length ? l.map((x) => `${x.tanggal}${x.keterangan ? ` · ${wa(x.keterangan)}` : ""}`).join("\n") : "Belum ada tanggal libur.") + (l.length ? "\n\nTekan tanggal untuk menghapus." : ""),
+    buttons: [{ id: "p:libur", text: "➕ Tambah Libur" }, ...l.map((x) => ({ id: `l:${x.tanggal}`, text: `🗑️ ${x.tanggal.slice(5)}` })), TOMBOL_MENU] };
 }
 
 async function setPic(u: U, args: string[]): Promise<BotOut> {

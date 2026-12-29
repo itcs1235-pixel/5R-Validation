@@ -5,7 +5,7 @@ const prisma = new PrismaClient();
 async function main() {
   const hash = await bcrypt.hash("password123", 10); // GANTI di produksi
   await prisma.user.upsert({ where: { email: "admin@sekolah.id" }, update: {},
-    create: { nama: "Admin 5R", email: "admin@sekolah.id", passwordHash: hash, role: "ADMIN", noWhatsapp: "6281111111111" } });
+    create: { nama: "Admin Piket", email: "admin@sekolah.id", passwordHash: hash, role: "ADMIN", noWhatsapp: "6281111111111" } });
   await prisma.user.upsert({ where: { email: "tim5r@sekolah.id" }, update: {},
     create: { nama: "Tim 5R (Pataka)", nis: "T001", email: "tim5r@sekolah.id", passwordHash: hash, role: "TIM5R", noWhatsapp: "6283333333333" } });
   const pic = await prisma.user.upsert({ where: { email: "pic1@sekolah.id" }, update: {},

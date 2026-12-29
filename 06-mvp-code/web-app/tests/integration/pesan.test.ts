@@ -47,7 +47,7 @@ describe("/pesan dan /siaran (admin -> tempat piket) terhadap PostgreSQL", { ski
     const kirim = await cmd(ADMIN, "/ya");
     assert.match(kirim.reply, /Diantrekan ke 3 penerima/);
     assert.deepEqual(nomor(kirim), [ANDI, PIC1, SARI].sort());
-    assert.ok(kirim.notify!.every((n) => /Pesan Admin 5R/.test(n.text) && /Kantin/.test(n.text) && /Halo semua, besok piket mulai 07\.00/.test(n.text)));
+    assert.ok(kirim.notify!.every((n) => /Pesan Admin Piket/.test(n.text) && /Kantin/.test(n.text) && /Halo semua, besok piket mulai 07\.00/.test(n.text)));
     assert.match((await cmd(ADMIN, "/ya")).reply, /Tidak ada aksi/);
   });
 
@@ -67,7 +67,7 @@ describe("/pesan dan /siaran (admin -> tempat piket) terhadap PostgreSQL", { ski
     const kirim = await cmd(ADMIN, "/ya");
     assert.deepEqual(nomor(kirim), [ANDI, BUDI, DEWI, EKO, PIC1, PIC2, SARI].sort());
     assert.ok(!nomor(kirim).includes(RINI), "orang yang tidak terjadwal menerima siaran");
-    assert.ok(kirim.notify!.every((n) => /^\*Pengumuman Admin 5R\*\n/.test(n.text)));
+    assert.ok(kirim.notify!.every((n) => /^\*Pengumuman Admin Piket\*\n/.test(n.text)));
   });
 
   test("teks multi-baris dipertahankan persis (baris baru dan baris kosong)", async () => {
